@@ -132,6 +132,16 @@ export default function Transactions() {
     }).format(angka)
   }
 
+  // Format untuk mobile (lebih pendek)
+  const formatRupiahMobile = (angka) => {
+    if (angka >= 1000000) {
+      return `${(angka / 1000000).toFixed(1)}jt`
+    } else if (angka >= 1000) {
+      return `${(angka / 1000).toFixed(0)}rb`
+    }
+    return angka.toString()
+  }
+
   const generateMonthOptions = () => {
     const options = []
     const now = new Date()
@@ -152,32 +162,32 @@ export default function Transactions() {
         </h1>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-3 gap-4 mb-6 fade-in">
-          <div className="bg-white rounded-xl shadow p-4">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6 fade-in">
+          <div className="bg-white rounded-xl shadow p-3 sm:p-4">
             <p className="text-xs text-gray-500">Transaksi</p>
-            <p className="text-xl font-bold text-gray-800">{summary.count}</p>
+            <p className="text-lg sm:text-xl font-bold text-gray-800">{summary.count}</p>
           </div>
-          <div className="bg-white rounded-xl shadow p-4">
+          <div className="bg-white rounded-xl shadow p-3 sm:p-4">
             <p className="text-xs text-gray-500">Pemasukan</p>
-            <p className="text-xl font-bold text-emerald-600">
-              {formatRupiah(summary.totalIncome)}
+            <p className="text-lg sm:text-xl font-bold text-emerald-600">
+              {formatRupiahMobile(summary.totalIncome)}
             </p>
           </div>
-          <div className="bg-white rounded-xl shadow p-4">
+          <div className="bg-white rounded-xl shadow p-3 sm:p-4">
             <p className="text-xs text-gray-500">Pengeluaran</p>
-            <p className="text-xl font-bold text-red-600">
-              {formatRupiah(summary.totalExpense)}
+            <p className="text-lg sm:text-xl font-bold text-red-600">
+              {formatRupiahMobile(summary.totalExpense)}
             </p>
           </div>
         </div>
 
         {/* Filters */}
         <div className="bg-white rounded-xl shadow p-4 mb-6 slide-up">
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2 sm:gap-3">
             <select
               value={currentMonth}
               onChange={(e) => setCurrentMonth(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg flex-1 min-w-[150px]"
+              className="px-3 py-2 border border-gray-300 rounded-lg flex-1 min-w-[120px] text-sm"
             >
               {generateMonthOptions().map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -186,10 +196,10 @@ export default function Transactions() {
               ))}
             </select>
 
-            <div className="flex gap-2">
+            <div className="flex gap-1 sm:gap-2">
               <button
                 onClick={() => setFilter('all')}
-                className={`px-4 py-2 rounded-lg transition ${
+                className={`px-3 sm:px-4 py-2 rounded-lg transition text-sm ${
                   filter === 'all' 
                     ? 'bg-gray-800 text-white' 
                     : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
@@ -199,7 +209,7 @@ export default function Transactions() {
               </button>
               <button
                 onClick={() => setFilter('income')}
-                className={`px-4 py-2 rounded-lg transition ${
+                className={`px-3 sm:px-4 py-2 rounded-lg transition text-sm ${
                   filter === 'income' 
                     ? 'bg-emerald-500 text-white' 
                     : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
@@ -209,7 +219,7 @@ export default function Transactions() {
               </button>
               <button
                 onClick={() => setFilter('expense')}
-                className={`px-4 py-2 rounded-lg transition ${
+                className={`px-3 sm:px-4 py-2 rounded-lg transition text-sm ${
                   filter === 'expense' 
                     ? 'bg-red-500 text-white' 
                     : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
@@ -223,8 +233,8 @@ export default function Transactions() {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="🔍 Cari transaksi..."
-              className="px-3 py-2 border border-gray-300 rounded-lg flex-1 min-w-[150px]"
+              placeholder="🔍 Cari..."
+              className="px-3 py-2 border border-gray-300 rounded-lg flex-1 min-w-[120px] text-sm"
             />
           </div>
         </div>
@@ -241,7 +251,7 @@ export default function Transactions() {
             actionLink="/add"
           />
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             {Object.entries(groupedTransactions).map(([date, transactions]) => (
               <div key={date} className="fade-in">
                 <h2 className="text-sm font-bold text-gray-500 mb-2 px-2">
@@ -251,44 +261,48 @@ export default function Transactions() {
                   {transactions.map((t, index) => (
                     <div
                       key={t.id}
-                      className={`flex justify-between items-center p-4 ${
+                      className={`p-3 sm:p-4 hover:bg-gray-50 transition ${
                         index !== transactions.length - 1 ? 'border-b' : ''
-                      } hover:bg-gray-50 transition`}
+                      }`}
                     >
-                      <div className="flex items-center gap-3 flex-1">
+                      <div className="flex items-start gap-2 sm:gap-3">
                         <div
-                          className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${
+                          className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-lg sm:text-xl flex-shrink-0 ${
                             t.type === 'income' ? 'bg-emerald-100' : 'bg-red-100'
                           }`}
                         >
                           {t.type === 'income' ? '💰' : '💸'}
                         </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-gray-800">
+                        
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-gray-800 text-sm sm:text-base truncate">
                             {t.category}
                           </p>
                           {t.note && (
-                            <p className="text-xs text-gray-500">{t.note}</p>
+                            <p className="text-xs text-gray-500 truncate">
+                              {t.note}
+                            </p>
                           )}
                         </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span
-                          className={`font-bold ${
-                            t.type === 'income' 
-                              ? 'text-emerald-600' 
-                              : 'text-red-600'
-                          }`}
-                        >
-                          {t.type === 'income' ? '+' : '-'} {formatRupiah(t.amount)}
-                        </span>
-                        <button
-                          onClick={() => confirmDelete(t)}
-                          className="text-gray-400 hover:text-red-500 transition p-1"
-                          title="Hapus"
-                        >
-                          🗑️
-                        </button>
+                        
+                        <div className="flex flex-col items-end gap-1 sm:gap-2 flex-shrink-0">
+                          <span
+                            className={`font-bold text-sm sm:text-base whitespace-nowrap ${
+                              t.type === 'income' 
+                                ? 'text-emerald-600' 
+                                : 'text-red-600'
+                            }`}
+                          >
+                            {t.type === 'income' ? '+' : '-'} {formatRupiahMobile(t.amount)}
+                          </span>
+                          <button
+                            onClick={() => confirmDelete(t)}
+                            className="text-gray-400 hover:text-red-500 transition p-1"
+                            title="Hapus"
+                          >
+                            🗑️
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
