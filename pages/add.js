@@ -43,6 +43,15 @@ export default function AddTransaction() {
 
   const filteredCategories = categories[type]
 
+  // Format angka ke Rupiah
+  const formatRupiah = (angka) => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0,
+    }).format(angka || 0)
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     
@@ -77,28 +86,21 @@ export default function AddTransaction() {
       console.error('Error:', error)
       setLoading(false)
     } else {
+      console.log('Transaksi berhasil disimpan:', data)
+      
       // Tampilkan success message
       setSuccess(true)
       setLoading(false)
       
-      // Reset form setelah 1.5 detik
+      // Reset form setelah 2 detik
       setTimeout(() => {
         setAmount('')
         setCategory('')
         setNote('')
         setDate(new Date().toISOString().split('T')[0])
         setSuccess(false)
-      }, 1500)
+      }, 2000)
     }
-  }
-
-  // Format angka ke Rupiah
-  const formatRupiah = (angka) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(angka || 0)
   }
 
   return (
@@ -108,10 +110,18 @@ export default function AddTransaction() {
           ➕ Tambah Transaksi
         </h1>
 
-        {/* Success Message */}
+        {/* Success Message - Fixed Position */}
         {success && (
-          <div className="bg-emerald-100 border border-emerald-400 text-emerald-700 px-4 py-3 rounded-lg mb-4 animate-bounce">
-            ✅ Transaksi berhasil disimpan!
+          <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50">
+            <div className="bg-emerald-500 text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 animate-bounce">
+              <span className="text-3xl">✅</span>
+              <div>
+                <p className="font-bold text-lg">Transaksi Berhasil!</p>
+                <p className="text-sm text-emerald-100">
+                  {type === 'expense' ? 'Pengeluaran' : 'Pemasukan'} sebesar {formatRupiah(amount)} telah disimpan
+                </p>
+              </div>
+            </div>
           </div>
         )}
 
