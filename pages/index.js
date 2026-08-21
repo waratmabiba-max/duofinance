@@ -11,20 +11,23 @@ export default function Dashboard() {
     balance: 0,
     recentTransactions: [],
   })
+  const [budgetInfo, setBudgetInfo] = useState({
+    totalBudget: 0,
+    totalExpense: 0,
+    percentage: 0,
+  })
   const [loading, setLoading] = useState(true)
   const currentMonth = new Date().toISOString().slice(0, 7)
 
   useEffect(() => {
     fetchDashboardData()
+    fetchBudgetInfo()
   }, [])
 
   async function fetchDashboardData() {
-    setLoading(true)
-
     const startDate = `${currentMonth}-01`
     const endDate = `${currentMonth}-31`
 
-    // Ambil transaksi bulan ini
     const { data: transactions, error } = await supabase
       .from('transactions')
       .select('*')
@@ -36,11 +39,9 @@ export default function Dashboard() {
 
     if (error) {
       console.error('Error:', error)
-      setLoading(false)
       return
     }
 
-    // Hitung total
     let totalIncome = 0
     let totalExpense = 0
 
@@ -58,6 +59,35 @@ export default function Dashboard() {
       balance: totalIncome - totalExpense,
       recentTransactions: transactions || [],
     })
+  }
+
+  async function fetchBudgetInfo() {
+    const startDate = `${currentMonth}-01`
+    const endDate = `${currentMonth}-31`
+
+    // Fetch budgets
+    const { data: budgets } = await supabase
+      .from('budgets')
+      .select('amount')
+      .eq('month', currentMonth)
+
+    const totalBudget = (budgets || []).reduce((sum, b) => sum + b.amount, 0)
+
+    // Fetch expenses
+    const { data: expenses } = await supabase
+      .from('transactions')
+      .select('amount')
+      .eq('type', 'expense')
+      .gte('date', startDate)
+      .lte('date', endDate)
+
+    const totalExpense = (expenses || []).reduce((sum, e) => sum + e.amount, 0)
+
+    setBudgetInfo({
+      totalBudget,
+      totalExpense,
+      percentage: totalBudget > 0 ? (totalExpense / totalBudget) * 100 : 0,
+    })
     setLoading(false)
   }
 
@@ -66,7 +96,7 @@ export default function Dashboard() {
       style: 'currency',
       currency: 'IDR',
       minimumFractionDigits: 0,
-    }).format(angka)
+    }).format(angka || 0)
   }
 
   return (
@@ -109,21 +139,68 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Budget Overview */}
+        {budgetInfo.totalBudget > 0 && (
+          <div className="bg-white rounded-xl shadow-md p-6 mb-6">
+            <div className="flex justify-between items-center mb-3">
+              <h2 className="text-lg font-bold text-gray-800">
+                📊 Budget Overview
+              </h2>
+              <Link
+                href="/budget"
+                className="text-emerald-600 hover:text-emerald-700 text-sm"
+              >
+                Detail →
+              </Link>
+            </div>
+            <div className="flex justify-between text-sm mb-2">
+              <span className="text-gray-600">
+                Terpakai: {formatRupiah(budgetInfo.totalExpense)}
+              </span>
+              <span className="text-gray-600">
+                Budget: {formatRupiah(budgetInfo.totalBudget)}
+              </span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-4">
+              <div
+                className={`h-4 rounded-full transition-all ${
+                  budgetInfo.percentage >= 100
+                    ? 'bg-red-500'
+                    : budgetInfo.percentage >= 80
+                    ? 'bg-orange-500'
+                    : 'bg-emerald-500'
+                }`}
+                style={{ width: `${Math.min(budgetInfo.percentage, 100)}%` }}
+              />
+            </div>
+            <p className="text-sm text-gray-600 mt-2">
+              {budgetInfo.percentage.toFixed(1)}% dari budget terpakai
+            </p>
+          </div>
+        )}
+
         {/* Quick Actions */}
-        <div className="grid grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-3 gap-4 mb-6">
           <Link
             href="/add"
             className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl p-4 text-center transition shadow"
           >
             <span className="text-2xl block mb-1">➕</span>
-            <span className="font-bold">Tambah Transaksi</span>
+            <span className="font-bold text-sm">Tambah</span>
           </Link>
           <Link
             href="/transactions"
             className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl p-4 text-center transition shadow"
           >
             <span className="text-2xl block mb-1">📋</span>
-            <span className="font-bold">Lihat Riwayat</span>
+            <span className="font-bold text-sm">Riwayat</span>
+          </Link>
+          <Link
+            href="/budget"
+            className="bg-purple-500 hover:bg-purple-600 text-white rounded-xl p-4 text-center transition shadow"
+          >
+            <span className="text-2xl block mb-1">📊</span>
+            <span className="font-bold text-sm">Budget</span>
           </Link>
         </div>
 
