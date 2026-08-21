@@ -3,11 +3,14 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import Layout from '../components/Layout'
 import Link from 'next/link'
+import LoadingSpinner from '../components/LoadingSpinner'
+import EmptyState from '../components/EmptyState'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 export default function Transactions() {
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
-  const [filter, setFilter] = useState('all') // all, income, expense
+  const [filter, setFilter] = useState('all')
   const [searchTerm, setSearchTerm] = useState('')
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date()
@@ -18,6 +21,8 @@ export default function Transactions() {
     totalExpense: 0,
     count: 0,
   })
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
 
   useEffect(() => {
     fetchTransactions()
@@ -73,22 +78,27 @@ export default function Transactions() {
     })
   }
 
-  async function deleteTransaction(id) {
-    if (!confirm('Hapus transaksi ini?')) return
+  async function handleDelete() {
+    if (!deleteTarget) return
 
     const { error } = await supabase
       .from('transactions')
       .delete()
-      .eq('id', id)
+      .eq('id', deleteTarget.id)
 
     if (error) {
       alert('Gagal menghapus: ' + error.message)
     } else {
       fetchTransactions()
     }
+    setDeleteTarget(null)
   }
 
-  // Filter by search term
+  function confirmDelete(transaction) {
+    setDeleteTarget(transaction)
+    setShowDeleteDialog(true)
+  }
+
   const filteredTransactions = transactions.filter((t) => {
     if (!searchTerm) return true
     const search = searchTerm.toLowerCase()
@@ -99,7 +109,6 @@ export default function Transactions() {
     )
   })
 
-  // Group transactions by date
   const groupedTransactions = filteredTransactions.reduce((groups, transaction) => {
     const date = transaction.date
     if (!groups[date]) {
@@ -123,7 +132,6 @@ export default function Transactions() {
     }).format(angka)
   }
 
-  // Generate month options
   const generateMonthOptions = () => {
     const options = []
     const now = new Date()
@@ -139,12 +147,12 @@ export default function Transactions() {
   return (
     <Layout>
       <div className="py-6">
-        <h1 className="text-2xl font-bold text-gray-800 mb-6">
+        <h1 className="text-2xl font-bold text-gray-800 mb-6 fade-in">
           💰 Riwayat Transaksi
         </h1>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-3 gap-4 mb-6 fade-in">
           <div className="bg-white rounded-xl shadow p-4">
             <p className="text-xs text-gray-500">Transaksi</p>
             <p className="text-xl font-bold text-gray-800">{summary.count}</p>
@@ -164,9 +172,8 @@ export default function Transactions() {
         </div>
 
         {/* Filters */}
-        <div className="bg-white rounded-xl shadow p-4 mb-6">
+        <div className="bg-white rounded-xl shadow p-4 mb-6 slide-up">
           <div className="flex flex-wrap gap-3">
-            {/* Month Selector */}
             <select
               value={currentMonth}
               onChange={(e) => setCurrentMonth(e.target.value)}
@@ -179,7 +186,6 @@ export default function Transactions() {
               ))}
             </select>
 
-            {/* Filter Buttons */}
             <div className="flex gap-2">
               <button
                 onClick={() => setFilter('all')}
@@ -213,7 +219,6 @@ export default function Transactions() {
               </button>
             </div>
 
-            {/* Search */}
             <input
               type="text"
               value={searchTerm}
@@ -226,25 +231,19 @@ export default function Transactions() {
 
         {/* Transaction List */}
         {loading ? (
-          <div className="text-center py-8">
-            <div className="animate-spin text-4xl mb-2">⏳</div>
-            <p className="text-gray-500">Loading...</p>
-          </div>
+          <LoadingSpinner text="Memuat transaksi..." />
         ) : filteredTransactions.length === 0 ? (
-          <div className="text-center py-12 bg-white rounded-xl shadow">
-            <div className="text-5xl mb-4">📭</div>
-            <p className="text-gray-500">Belum ada transaksi</p>
-            <Link
-              href="/add"
-              className="inline-block mt-4 bg-emerald-500 text-white px-6 py-2 rounded-lg hover:bg-emerald-600 transition"
-            >
-              + Tambah Transaksi
-            </Link>
-          </div>
+          <EmptyState 
+            icon="💰"
+            title="Belum ada transaksi"
+            description="Catat transaksi pertama Anda sekarang"
+            actionText="+ Tambah Transaksi"
+            actionLink="/add"
+          />
         ) : (
           <div className="space-y-6">
             {Object.entries(groupedTransactions).map(([date, transactions]) => (
-              <div key={date}>
+              <div key={date} className="fade-in">
                 <h2 className="text-sm font-bold text-gray-500 mb-2 px-2">
                   {formatDate(date)}
                 </h2>
@@ -284,7 +283,7 @@ export default function Transactions() {
                           {t.type === 'income' ? '+' : '-'} {formatRupiah(t.amount)}
                         </span>
                         <button
-                          onClick={() => deleteTransaction(t.id)}
+                          onClick={() => confirmDelete(t)}
                           className="text-gray-400 hover:text-red-500 transition p-1"
                           title="Hapus"
                         >
@@ -298,6 +297,20 @@ export default function Transactions() {
             ))}
           </div>
         )}
+
+        {/* Delete Confirmation Dialog */}
+        <ConfirmDialog
+          isOpen={showDeleteDialog}
+          onClose={() => {
+            setShowDeleteDialog(false)
+            setDeleteTarget(null)
+          }}
+          onConfirm={handleDelete}
+          title="Hapus Transaksi"
+          message={`Apakah Anda yakin ingin menghapus transaksi ${deleteTarget?.category} sebesar ${deleteTarget ? formatRupiah(deleteTarget.amount) : ''}?`}
+          confirmText="Hapus"
+          cancelText="Batal"
+        />
       </div>
     </Layout>
   )

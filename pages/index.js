@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import Layout from '../components/Layout'
 import Link from 'next/link'
+import LoadingSpinner from '../components/LoadingSpinner'
 
 export default function Dashboard() {
   const [monthData, setMonthData] = useState({
@@ -65,7 +66,6 @@ export default function Dashboard() {
     const startDate = `${currentMonth}-01`
     const endDate = `${currentMonth}-31`
 
-    // Fetch budgets
     const { data: budgets } = await supabase
       .from('budgets')
       .select('amount')
@@ -73,7 +73,6 @@ export default function Dashboard() {
 
     const totalBudget = (budgets || []).reduce((sum, b) => sum + b.amount, 0)
 
-    // Fetch expenses
     const { data: expenses } = await supabase
       .from('transactions')
       .select('amount')
@@ -102,8 +101,7 @@ export default function Dashboard() {
   return (
     <Layout>
       <div className="py-6">
-        {/* Header */}
-        <div className="mb-6">
+        <div className="mb-6 fade-in">
           <h1 className="text-2xl font-bold text-gray-800">Dashboard</h1>
           <p className="text-gray-600">
             {new Date().toLocaleDateString('id-ID', { 
@@ -114,7 +112,7 @@ export default function Dashboard() {
         </div>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 fade-in">
           <div className="bg-gradient-to-br from-emerald-400 to-emerald-600 text-white rounded-xl p-6 shadow-lg">
             <p className="text-sm opacity-90">💰 Total Pemasukan</p>
             <p className="text-2xl md:text-3xl font-bold mt-2">
@@ -141,7 +139,7 @@ export default function Dashboard() {
 
         {/* Budget Overview */}
         {budgetInfo.totalBudget > 0 && (
-          <div className="bg-white rounded-xl shadow-md p-6 mb-6">
+          <div className="bg-white rounded-xl shadow-md p-6 mb-6 slide-up">
             <div className="flex justify-between items-center mb-3">
               <h2 className="text-lg font-bold text-gray-800">
                 📊 Budget Overview
@@ -180,7 +178,7 @@ export default function Dashboard() {
         )}
 
         {/* Quick Actions */}
-        <div className="grid grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-3 gap-4 mb-6 fade-in">
           <Link
             href="/add"
             className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl p-4 text-center transition shadow"
@@ -205,7 +203,7 @@ export default function Dashboard() {
         </div>
 
         {/* Recent Transactions */}
-        <div className="bg-white rounded-xl shadow-md p-6">
+        <div className="bg-white rounded-xl shadow-md p-6 fade-in">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-bold text-gray-800">
               Transaksi Terbaru
@@ -219,9 +217,7 @@ export default function Dashboard() {
           </div>
 
           {loading ? (
-            <div className="text-center py-4">
-              <p className="text-gray-500">Loading...</p>
-            </div>
+            <LoadingSpinner text="Memuat data..." />
           ) : monthData.recentTransactions.length === 0 ? (
             <div className="text-center py-8">
               <p className="text-gray-500 mb-2">Belum ada transaksi bulan ini</p>

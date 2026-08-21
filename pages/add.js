@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { useRouter } from 'next/router'
 import Layout from '../components/Layout'
+import Toast from '../components/Toast'
 
 const categories = {
   expense: [
@@ -39,7 +40,7 @@ export default function AddTransaction() {
     return today.toISOString().split('T')[0]
   })
   const [loading, setLoading] = useState(false)
-  const [success, setSuccess] = useState(false)
+  const [toast, setToast] = useState(null)
 
   const filteredCategories = categories[type]
 
@@ -56,12 +57,18 @@ export default function AddTransaction() {
     e.preventDefault()
     
     if (!category) {
-      alert('Pilih kategori dulu!')
+      setToast({
+        message: 'Pilih kategori dulu!',
+        type: 'warning'
+      })
       return
     }
 
     if (!amount || parseFloat(amount) <= 0) {
-      alert('Jumlah harus lebih dari 0!')
+      setToast({
+        message: 'Jumlah harus lebih dari 0!',
+        type: 'warning'
+      })
       return
     }
 
@@ -82,50 +89,47 @@ export default function AddTransaction() {
       .select()
 
     if (error) {
-      alert('Gagal menyimpan: ' + error.message)
       console.error('Error:', error)
+      setToast({
+        message: 'Gagal menyimpan: ' + error.message,
+        type: 'error'
+      })
       setLoading(false)
     } else {
       console.log('Transaksi berhasil disimpan:', data)
       
-      // Tampilkan success message
-      setSuccess(true)
-      setLoading(false)
+      // Tampilkan toast success
+      setToast({
+        message: `${type === 'expense' ? 'Pengeluaran' : 'Pemasukan'} sebesar ${formatRupiah(amount)} berhasil disimpan!`,
+        type: 'success'
+      })
       
-      // Reset form setelah 2 detik
-      setTimeout(() => {
-        setAmount('')
-        setCategory('')
-        setNote('')
-        setDate(new Date().toISOString().split('T')[0])
-        setSuccess(false)
-      }, 2000)
+      // Reset form
+      setAmount('')
+      setCategory('')
+      setNote('')
+      setDate(new Date().toISOString().split('T')[0])
+      setLoading(false)
     }
   }
 
   return (
     <Layout>
       <div className="py-6 max-w-lg mx-auto">
-        <h1 className="text-2xl font-bold text-gray-800 mb-6">
+        <h1 className="text-2xl font-bold text-gray-800 mb-6 fade-in">
           ➕ Tambah Transaksi
         </h1>
 
-        {/* Success Message - Fixed Position */}
-        {success && (
-          <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50">
-            <div className="bg-emerald-500 text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 animate-bounce">
-              <span className="text-3xl">✅</span>
-              <div>
-                <p className="font-bold text-lg">Transaksi Berhasil!</p>
-                <p className="text-sm text-emerald-100">
-                  {type === 'expense' ? 'Pengeluaran' : 'Pemasukan'} sebesar {formatRupiah(amount)} telah disimpan
-                </p>
-              </div>
-            </div>
-          </div>
+        {/* Toast Notification */}
+        {toast && (
+          <Toast
+            message={toast.message}
+            type={toast.type}
+            onClose={() => setToast(null)}
+          />
         )}
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-md p-6">
+        <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-md p-6 fade-in">
           {/* Tipe Transaksi */}
           <div className="mb-6">
             <label className="block text-gray-700 font-bold mb-2">
