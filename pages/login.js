@@ -69,6 +69,30 @@ export default function Login() {
               required
             />
           </div>
+<div className="mt-6 text-center text-xs text-gray-500">
+  <p>💡 Login sebagai:</p>
+  <button
+    type="button"
+    onClick={() => {
+      setEmail('waratmabiba@gmail.com')
+      setPassword('Password123!')
+    }}
+    className="text-emerald-600 hover:text-emerald-700"
+  >
+    👤 Suami
+  </button>
+  <span className="mx-2">|</span>
+  <button
+    type="button"
+    onClick={() => {
+      setEmail('nisadinifebriana92@gmail.com')
+      setPassword('Password123!')
+    }}
+    className="text-emerald-600 hover:text-emerald-700"
+  >
+    👤 Istri
+  </button>
+</div>
 
           <button
             type="submit"

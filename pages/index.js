@@ -4,8 +4,10 @@ import { supabase } from '../lib/supabase'
 import Layout from '../components/Layout'
 import Link from 'next/link'
 import LoadingSpinner from '../components/LoadingSpinner'
+import { useAuth } from '../context/AuthContext'
 
 export default function Dashboard() {
+  const { user, userName } = useAuth()
   const [monthData, setMonthData] = useState({
     totalIncome: 0,
     totalExpense: 0,
@@ -97,22 +99,18 @@ export default function Dashboard() {
       minimumFractionDigits: 0,
     }).format(angka || 0)
   }
-  const formatRupiahMobile = (angka) => {
-  if (angka >= 1000000) {
-    return `${(angka / 1000000).toFixed(1)}jt`
-  } else if (angka >= 1000) {
-    return `${(angka / 1000).toFixed(0)}rb`
-  }
-  return angka.toString()
-}
 
   return (
     <Layout>
       <div className="py-6">
         <div className="mb-6 fade-in">
-          <h1 className="text-2xl font-bold text-gray-800">Dashboard</h1>
+          <h1 className="text-2xl font-bold text-gray-800">
+            Halo, {userName}! 👋
+          </h1>
           <p className="text-gray-600">
             {new Date().toLocaleDateString('id-ID', { 
+              weekday: 'long',
+              day: 'numeric',
               month: 'long', 
               year: 'numeric' 
             })}
@@ -123,8 +121,8 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 fade-in">
           <div className="bg-gradient-to-br from-emerald-400 to-emerald-600 text-white rounded-xl p-6 shadow-lg">
             <p className="text-sm opacity-90">💰 Total Pemasukan</p>
-            <p className="text-xl sm:text-2xl md:text-3xl font-bold mt-2 whitespace-nowrap">
-               {formatRupiahMobile(monthData.totalIncome)}
+            <p className="text-2xl md:text-3xl font-bold mt-2">
+              {formatRupiah(monthData.totalIncome)}
             </p>
           </div>
           <div className="bg-gradient-to-br from-red-400 to-red-600 text-white rounded-xl p-6 shadow-lg">
