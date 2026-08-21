@@ -1,16 +1,303 @@
 // pages/transactions.js
+import { useState, useEffect } from 'react'
+import { supabase } from '../lib/supabase'
 import Layout from '../components/Layout'
+import Link from 'next/link'
 
 export default function Transactions() {
+  const [transactions, setTransactions] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [filter, setFilter] = useState('all') // all, income, expense
+  const [searchTerm, setSearchTerm] = useState('')
+  const [currentMonth, setCurrentMonth] = useState(() => {
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  })
+  const [summary, setSummary] = useState({
+    totalIncome: 0,
+    totalExpense: 0,
+    count: 0,
+  })
+
+  useEffect(() => {
+    fetchTransactions()
+  }, [filter, currentMonth])
+
+  async function fetchTransactions() {
+    setLoading(true)
+    
+    let query = supabase
+      .from('transactions')
+      .select('*')
+      .order('date', { ascending: false })
+      .order('created_at', { ascending: false })
+
+    if (filter !== 'all') {
+      query = query.eq('type', filter)
+    }
+
+    if (currentMonth) {
+      const startDate = `${currentMonth}-01`
+      const endDate = `${currentMonth}-31`
+      query = query.gte('date', startDate).lte('date', endDate)
+    }
+
+    const { data, error } = await query
+
+    if (error) {
+      console.error('Error:', error)
+      alert('Gagal memuat data: ' + error.message)
+    } else {
+      setTransactions(data || [])
+      calculateSummary(data || [])
+    }
+    setLoading(false)
+  }
+
+  function calculateSummary(data) {
+    let totalIncome = 0
+    let totalExpense = 0
+    
+    data.forEach((t) => {
+      if (t.type === 'income') {
+        totalIncome += t.amount
+      } else {
+        totalExpense += t.amount
+      }
+    })
+
+    setSummary({
+      totalIncome,
+      totalExpense,
+      count: data.length,
+    })
+  }
+
+  async function deleteTransaction(id) {
+    if (!confirm('Hapus transaksi ini?')) return
+
+    const { error } = await supabase
+      .from('transactions')
+      .delete()
+      .eq('id', id)
+
+    if (error) {
+      alert('Gagal menghapus: ' + error.message)
+    } else {
+      fetchTransactions()
+    }
+  }
+
+  // Filter by search term
+  const filteredTransactions = transactions.filter((t) => {
+    if (!searchTerm) return true
+    const search = searchTerm.toLowerCase()
+    return (
+      t.category.toLowerCase().includes(search) ||
+      (t.note && t.note.toLowerCase().includes(search)) ||
+      t.amount.toString().includes(search)
+    )
+  })
+
+  // Group transactions by date
+  const groupedTransactions = filteredTransactions.reduce((groups, transaction) => {
+    const date = transaction.date
+    if (!groups[date]) {
+      groups[date] = []
+    }
+    groups[date].push(transaction)
+    return groups
+  }, {})
+
+  const formatDate = (dateString) => {
+    const date = new Date(dateString)
+    const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }
+    return date.toLocaleDateString('id-ID', options)
+  }
+
+  const formatRupiah = (angka) => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0,
+    }).format(angka)
+  }
+
+  // Generate month options
+  const generateMonthOptions = () => {
+    const options = []
+    const now = new Date()
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+      const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+      const label = d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+      options.push({ value, label })
+    }
+    return options
+  }
+
   return (
     <Layout>
       <div className="py-6">
-        <h1 className="text-2xl font-bold text-gray-800 mb-4">
+        <h1 className="text-2xl font-bold text-gray-800 mb-6">
           💰 Riwayat Transaksi
         </h1>
-        <div className="bg-white rounded-xl shadow-md p-8 text-center text-gray-500">
-          Fitur ini akan dibuat di Hari 3
+
+        {/* Summary Cards */}
+        <div className="grid grid-cols-3 gap-4 mb-6">
+          <div className="bg-white rounded-xl shadow p-4">
+            <p className="text-xs text-gray-500">Transaksi</p>
+            <p className="text-xl font-bold text-gray-800">{summary.count}</p>
+          </div>
+          <div className="bg-white rounded-xl shadow p-4">
+            <p className="text-xs text-gray-500">Pemasukan</p>
+            <p className="text-xl font-bold text-emerald-600">
+              {formatRupiah(summary.totalIncome)}
+            </p>
+          </div>
+          <div className="bg-white rounded-xl shadow p-4">
+            <p className="text-xs text-gray-500">Pengeluaran</p>
+            <p className="text-xl font-bold text-red-600">
+              {formatRupiah(summary.totalExpense)}
+            </p>
+          </div>
         </div>
+
+        {/* Filters */}
+        <div className="bg-white rounded-xl shadow p-4 mb-6">
+          <div className="flex flex-wrap gap-3">
+            {/* Month Selector */}
+            <select
+              value={currentMonth}
+              onChange={(e) => setCurrentMonth(e.target.value)}
+              className="px-3 py-2 border border-gray-300 rounded-lg flex-1 min-w-[150px]"
+            >
+              {generateMonthOptions().map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+
+            {/* Filter Buttons */}
+            <div className="flex gap-2">
+              <button
+                onClick={() => setFilter('all')}
+                className={`px-4 py-2 rounded-lg transition ${
+                  filter === 'all' 
+                    ? 'bg-gray-800 text-white' 
+                    : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+                }`}
+              >
+                Semua
+              </button>
+              <button
+                onClick={() => setFilter('income')}
+                className={`px-4 py-2 rounded-lg transition ${
+                  filter === 'income' 
+                    ? 'bg-emerald-500 text-white' 
+                    : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+                }`}
+              >
+                💰 Masuk
+              </button>
+              <button
+                onClick={() => setFilter('expense')}
+                className={`px-4 py-2 rounded-lg transition ${
+                  filter === 'expense' 
+                    ? 'bg-red-500 text-white' 
+                    : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+                }`}
+              >
+                💸 Keluar
+              </button>
+            </div>
+
+            {/* Search */}
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="🔍 Cari transaksi..."
+              className="px-3 py-2 border border-gray-300 rounded-lg flex-1 min-w-[150px]"
+            />
+          </div>
+        </div>
+
+        {/* Transaction List */}
+        {loading ? (
+          <div className="text-center py-8">
+            <div className="animate-spin text-4xl mb-2">⏳</div>
+            <p className="text-gray-500">Loading...</p>
+          </div>
+        ) : filteredTransactions.length === 0 ? (
+          <div className="text-center py-12 bg-white rounded-xl shadow">
+            <div className="text-5xl mb-4">📭</div>
+            <p className="text-gray-500">Belum ada transaksi</p>
+            <Link
+              href="/add"
+              className="inline-block mt-4 bg-emerald-500 text-white px-6 py-2 rounded-lg hover:bg-emerald-600 transition"
+            >
+              + Tambah Transaksi
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {Object.entries(groupedTransactions).map(([date, transactions]) => (
+              <div key={date}>
+                <h2 className="text-sm font-bold text-gray-500 mb-2 px-2">
+                  {formatDate(date)}
+                </h2>
+                <div className="bg-white rounded-xl shadow overflow-hidden">
+                  {transactions.map((t, index) => (
+                    <div
+                      key={t.id}
+                      className={`flex justify-between items-center p-4 ${
+                        index !== transactions.length - 1 ? 'border-b' : ''
+                      } hover:bg-gray-50 transition`}
+                    >
+                      <div className="flex items-center gap-3 flex-1">
+                        <div
+                          className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${
+                            t.type === 'income' ? 'bg-emerald-100' : 'bg-red-100'
+                          }`}
+                        >
+                          {t.type === 'income' ? '💰' : '💸'}
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-semibold text-gray-800">
+                            {t.category}
+                          </p>
+                          {t.note && (
+                            <p className="text-xs text-gray-500">{t.note}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`font-bold ${
+                            t.type === 'income' 
+                              ? 'text-emerald-600' 
+                              : 'text-red-600'
+                          }`}
+                        >
+                          {t.type === 'income' ? '+' : '-'} {formatRupiah(t.amount)}
+                        </span>
+                        <button
+                          onClick={() => deleteTransaction(t.id)}
+                          className="text-gray-400 hover:text-red-500 transition p-1"
+                          title="Hapus"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </Layout>
   )
