@@ -282,13 +282,13 @@ export default function Budget() {
                   Kategori
                 </label>
                 <select
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full px-3 py-2 border-2 border-gray-300 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500
-                   focus:border-emerald-500"
-                  required
-                  disabled={editingBudget}
-                >
+  value={formData.category}
+  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+  className="w-full px-3 py-2 border-2 border-gray-400 bg-white text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+  required
+  disabled={editingBudget}
+  style={{ backgroundColor: '#ffffff', color: '#000000' }}
+                 >
                   <option value="">Pilih Kategori</option>
                   {expenseCategories.map((cat) => (
                     <option key={cat.name} value={cat.name}>
@@ -303,16 +303,16 @@ export default function Budget() {
                   Jumlah Budget (Rp)
                 </label>
                 <input
-                  type="number"
-                  value={formData.amount}
-                  onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-         className="w-full px-3 py-3 border-2 border-gray-300 bg-white rounded-lg text-xl focus:outline-none focus:ring-2 focus:ring-emerald-500
-         focus:border-emerald-500"
-                  placeholder="Contoh: 1000000"
-                  required
-                  min="0"
-                  step="10000"
-                />
+  type="number"
+  value={formData.amount}
+  onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+  className="w-full px-3 py-3 border-2 border-gray-400 bg-white text-gray-900 rounded-lg text-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+  placeholder="Contoh: 1000000"
+  required
+  min="0"
+  step="10000"
+  style={{ backgroundColor: '#ffffff', color: '#000000' }}
+/>
                 {formData.amount && (
                   <p className="text-gray-600 mt-2">
                     {formatRupiah(formData.amount)}

@@ -169,14 +169,16 @@ export default function AddTransaction() {
               Jumlah Uang
             </label>
             <input
-              type="number"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="w-full px-3 py-3 border-2 border-gray-300 bg-white rounded-lg text-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-              placeholder="50000"
-              required
-              min="0"
-              step="1000"
+           type="number"
+           value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+           className="w-full px-3 py-3 border-2 border-gray-400 bg-white text-gray-900 rounded-lg text-2xl focus:outline-none focus:ring-2 
+           focus:ring-emerald-500 focus:border-emerald-500"
+        placeholder="50000"
+        required
+        min="0"
+        step="1000"
+        style={{ backgroundColor: '#ffffff', color: '#000000' }}
             />
             {amount && (
               <p className="text-gray-600 mt-2 text-lg">
@@ -215,12 +217,14 @@ export default function AddTransaction() {
               Tanggal
             </label>
             <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full px-3 py-2 border-2 border-gray-300 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-              required
-            />
+        type="date"
+        value={date}
+     onChange={(e) => setDate(e.target.value)}
+     className="w-full px-3 py-2 border-2 border-gray-400 bg-white text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 
+     focus:border-emerald-500"
+     required
+     style={{ backgroundColor: '#ffffff', color: '#000000' }}
+      />
           </div>
 
           {/* Catatan */}
@@ -229,12 +233,13 @@ export default function AddTransaction() {
               Catatan (Opsional)
             </label>
             <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="w-full px-3 py-2 border-2 border-gray-300 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-              rows="3"
-              placeholder="Contoh: Makan siang di warung padang"
-            />
+  value={note}
+  onChange={(e) => setNote(e.target.value)}
+  className="w-full px-3 py-2 border-2 border-gray-400 bg-white text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+  rows="3"
+  placeholder="Contoh: Makan siang di warung padang"
+  style={{ backgroundColor: '#ffffff', color: '#000000' }}
+/>
           </div>
 
           {/* Submit Button */}

@@ -64,3 +64,40 @@ button:not(:disabled) {
 .text-xs {
   line-height: 1.2;
 }
+/* Fix untuk form elements di mobile */
+@media (max-width: 768px) {
+  input,
+  textarea,
+  select {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #d1d5db !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    opacity: 1 !important;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #9ca3af !important;
+    opacity: 1 !important;
+  }
+
+  input[type="date"] {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    min-height: 44px;
+  }
+
+  input[type="number"] {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    min-height: 44px;
+  }
+
+  textarea {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    min-height: 80px;
+  }
+}
