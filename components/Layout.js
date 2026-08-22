@@ -9,7 +9,6 @@ export default function Layout({ children }) {
   const router = useRouter()
   const [darkMode, setDarkMode] = useState(false)
 
-  // Load dark mode dari localStorage
   useEffect(() => {
     const saved = localStorage.getItem('darkMode')
     if (saved === 'true') {
@@ -17,7 +16,6 @@ export default function Layout({ children }) {
     }
   }, [])
 
-  // Toggle dark mode
   const toggleDarkMode = () => {
     const newMode = !darkMode
     setDarkMode(newMode)
@@ -25,13 +23,13 @@ export default function Layout({ children }) {
   }
 
   const menuItems = [
-  { path: '/', icon: '🏠', label: 'Dashboard' },
-  { path: '/transactions', icon: '💰', label: 'Transaksi' },
-  { path: '/add', icon: '➕', label: 'Tambah' },
-  { path: '/savings', icon: '🎯', label: 'Tabungan' },
-  { path: '/budget', icon: '📊', label: 'Budget' },
-  { path: '/report', icon: '📈', label: 'Laporan' },
-]
+    { path: '/', icon: '🏠', label: 'Home' },
+    { path: '/transactions', icon: '💰', label: 'Riwayat' },
+    { path: '/add', icon: '➕', label: 'Tambah' },
+    { path: '/savings', icon: '🎯', label: 'Target' },
+    { path: '/budget', icon: '📊', label: 'Budget' },
+    { path: '/report', icon: '📈', label: 'Laporan' },
+  ]
 
   return (
     <div className={`min-h-screen transition-colors duration-300 ${
@@ -48,7 +46,6 @@ export default function Layout({ children }) {
             💰 DuoFinance
           </Link>
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Dark Mode Toggle */}
             <button
               onClick={toggleDarkMode}
               className={`p-2 rounded-lg transition ${
@@ -87,19 +84,19 @@ export default function Layout({ children }) {
           ? 'bg-gray-800 border-gray-700' 
           : 'bg-white border-gray-200'
       }`}>
-        <div className="flex justify-around">
+        <div className="flex justify-around items-stretch">
           {menuItems.map((item) => (
             <Link
               key={item.path}
               href={item.path}
-              className={`flex flex-col items-center py-2 px-3 text-xs ${
+              className={`flex flex-col items-center justify-center py-1.5 flex-1 text-[10px] leading-tight ${
                 router.pathname === item.path
                   ? darkMode ? 'text-emerald-400' : 'text-emerald-600'
                   : darkMode ? 'text-gray-400' : 'text-gray-500'
               }`}
             >
-              <span className="text-2xl">{item.icon}</span>
-              <span className="mt-1">{item.label}</span>
+              <span className="text-lg mb-0.5">{item.icon}</span>
+              <span className="truncate max-w-full px-0.5">{item.label}</span>
             </Link>
           ))}
         </div>
@@ -111,12 +108,12 @@ export default function Layout({ children }) {
           ? 'bg-gray-800 border-gray-700' 
           : 'bg-white border-gray-200'
       }`}>
-        <div className="max-w-6xl mx-auto flex justify-center gap-8">
+        <div className="max-w-6xl mx-auto flex justify-center gap-6">
           {menuItems.map((item) => (
             <Link
               key={item.path}
               href={item.path}
-              className={`flex items-center gap-2 py-4 px-6 ${
+              className={`flex items-center gap-2 py-4 px-4 ${
                 router.pathname === item.path
                   ? darkMode 
                     ? 'text-emerald-400 border-t-2 border-emerald-400' 

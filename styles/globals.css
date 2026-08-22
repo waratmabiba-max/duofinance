@@ -101,3 +101,18 @@ button:not(:disabled) {
     min-height: 80px;
   }
 }
+/* Fix bottom navigation mobile */
+@media (max-width: 768px) {
+  nav.fixed.bottom-0 {
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  
+  nav.fixed.bottom-0 .flex {
+    gap: 0 !important;
+  }
+  
+  nav.fixed.bottom-0 a {
+    min-width: 0;
+    flex: 1;
+  }
+}
