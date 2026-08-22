@@ -28,6 +28,7 @@ export default function Savings() {
   const [toast, setToast] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
+  const [customAmounts, setCustomAmounts] = useState({})
   const [formData, setFormData] = useState({
     name: '',
     target_amount: '',
@@ -76,7 +77,6 @@ export default function Savings() {
     }
 
     if (editingGoal) {
-      // Update
       const { error } = await supabase
         .from('savings_goals')
         .update(goalData)
@@ -91,7 +91,6 @@ export default function Savings() {
         fetchGoals()
       }
     } else {
-      // Insert
       const { error } = await supabase
         .from('savings_goals')
         .insert([goalData])
@@ -139,6 +138,34 @@ export default function Savings() {
       })
       fetchGoals()
     }
+  }
+
+  // Handle custom amount input
+  function handleCustomAmountChange(goalId, value) {
+    setCustomAmounts({
+      ...customAmounts,
+      [goalId]: value
+    })
+  }
+
+  // Handle add custom amount
+  function handleAddCustomMoney(goal) {
+    const amount = parseFloat(customAmounts[goal.id])
+    
+    if (!amount || amount <= 0) {
+      setToast({
+        message: 'Masukkan jumlah yang valid!',
+        type: 'warning'
+      })
+      return
+    }
+
+    handleAddMoney(goal, amount)
+    
+    setCustomAmounts({
+      ...customAmounts,
+      [goal.id]: ''
+    })
   }
 
   async function handleDelete() {
@@ -442,20 +469,42 @@ export default function Savings() {
                     </span>
                   </div>
 
-                  {/* Quick Add Money */}
+                  {/* Quick Add Money + Custom Input */}
                   {remaining > 0 && (
                     <div className="mt-4 pt-3 border-t border-gray-100">
                       <p className="text-xs text-gray-500 mb-2">Tambah tabungan:</p>
-                      <div className="flex flex-wrap gap-2">
+                      
+                      {/* Quick Amount Buttons */}
+                      <div className="flex flex-wrap gap-2 mb-3">
                         {[100000, 250000, 500000, 1000000].map((amount) => (
                           <button
                             key={amount}
                             onClick={() => handleAddMoney(goal, amount)}
-                            className="px-3 py-1 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 transition"
+                            className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 transition"
                           >
                             + {amount >= 1000000 ? `${amount/1000000}jt` : `${amount/1000}rb`}
                           </button>
                         ))}
+                      </div>
+
+                      {/* Custom Amount Input */}
+                      <div className="flex gap-2">
+                        <input
+                          type="number"
+                          value={customAmounts[goal.id] || ''}
+                          onChange={(e) => handleCustomAmountChange(goal.id, e.target.value)}
+                          placeholder="Jumlah lain..."
+                          className="flex-1 px-3 py-2 border-2 border-gray-300 bg-white rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          min="1000"
+                          step="1000"
+                          style={{ backgroundColor: '#ffffff', color: '#000000' }}
+                        />
+                        <button
+                          onClick={() => handleAddCustomMoney(goal)}
+                          className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-bold transition"
+                        >
+                          Tambah
+                        </button>
                       </div>
                     </div>
                   )}
