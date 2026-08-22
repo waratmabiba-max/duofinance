@@ -44,7 +44,6 @@ export default function AddTransaction() {
 
   const filteredCategories = categories[type]
 
-  // Format angka ke Rupiah
   const formatRupiah = (angka) => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
@@ -98,13 +97,11 @@ export default function AddTransaction() {
     } else {
       console.log('Transaksi berhasil disimpan:', data)
       
-      // Tampilkan toast success
       setToast({
         message: `${type === 'expense' ? 'Pengeluaran' : 'Pemasukan'} sebesar ${formatRupiah(amount)} berhasil disimpan!`,
         type: 'success'
       })
       
-      // Reset form
       setAmount('')
       setCategory('')
       setNote('')
@@ -120,7 +117,6 @@ export default function AddTransaction() {
           ➕ Tambah Transaksi
         </h1>
 
-        {/* Toast Notification */}
         {toast && (
           <Toast
             message={toast.message}
@@ -142,10 +138,10 @@ export default function AddTransaction() {
                   setType('expense')
                   setCategory('')
                 }}
-                className={`py-3 rounded-lg font-bold transition ${
+                className={`py-3 rounded-lg font-bold transition border-2 ${
                   type === 'expense'
-                    ? 'bg-red-500 text-white shadow-lg'
-                    : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+                    ? 'bg-red-500 border-red-600 text-white shadow-lg'
+                    : 'bg-white border-gray-300 text-gray-800 hover:bg-gray-100'
                 }`}
               >
                 💸 Pengeluaran
@@ -156,10 +152,10 @@ export default function AddTransaction() {
                   setType('income')
                   setCategory('')
                 }}
-                className={`py-3 rounded-lg font-bold transition ${
+                className={`py-3 rounded-lg font-bold transition border-2 ${
                   type === 'income'
-                    ? 'bg-emerald-500 text-white shadow-lg'
-                    : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+                    ? 'bg-emerald-500 border-emerald-600 text-white shadow-lg'
+                    : 'bg-white border-gray-300 text-gray-800 hover:bg-gray-100'
                 }`}
               >
                 💰 Pemasukan
@@ -176,7 +172,7 @@ export default function AddTransaction() {
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="w-full px-3 py-3 border border-gray-300 rounded-lg text-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-3 py-3 border-2 border-gray-300 bg-white rounded-lg text-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
               placeholder="50000"
               required
               min="0"
@@ -200,14 +196,14 @@ export default function AddTransaction() {
                   key={cat.name}
                   type="button"
                   onClick={() => setCategory(cat.name)}
-                  className={`p-3 rounded-lg text-center transition ${
+                  className={`p-3 rounded-lg text-center transition border-2 ${
                     category === cat.name
-                      ? 'bg-emerald-500 text-white shadow-lg'
-                      : 'bg-gray-100 hover:bg-gray-200'
+                      ? 'bg-emerald-500 border-emerald-600 text-white shadow-lg'
+                      : 'bg-white border-gray-300 text-gray-800 hover:bg-gray-100 hover:border-gray-400'
                   }`}
                 >
                   <span className="text-2xl block mb-1">{cat.icon}</span>
-                  <span className="text-xs">{cat.name}</span>
+                  <span className="text-xs font-semibold">{cat.name}</span>
                 </button>
               ))}
             </div>
@@ -222,7 +218,7 @@ export default function AddTransaction() {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-3 py-2 border-2 border-gray-300 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
               required
             />
           </div>
@@ -235,7 +231,7 @@ export default function AddTransaction() {
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-3 py-2 border-2 border-gray-300 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
               rows="3"
               placeholder="Contoh: Makan siang di warung padang"
             />
@@ -261,7 +257,7 @@ export default function AddTransaction() {
                 key={quickAmount}
                 type="button"
                 onClick={() => setAmount(quickAmount.toString())}
-                className="py-2 px-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-semibold text-gray-700 transition"
+                className="py-2 px-2 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 transition"
               >
                 {quickAmount >= 1000 ? `${quickAmount/1000}rb` : quickAmount}
               </button>

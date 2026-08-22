@@ -38,3 +38,29 @@ body {
     padding: 1rem !important;
   }
 }
+/* Fix untuk mobile - pastikan form terbaca jelas */
+@media (max-width: 640px) {
+  input, select, textarea {
+    font-size: 16px !important; /* Mencegah zoom di iOS */
+  }
+  
+  button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}
+
+/* Pastikan background putih untuk form elements */
+input, select, textarea {
+  background-color: white;
+}
+
+/* Fix untuk button yang tidak aktif */
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+/* Pastikan text terbaca jelas */
+.text-xs {
+  line-height: 1.2;
+}

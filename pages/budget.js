@@ -284,7 +284,8 @@ export default function Budget() {
                 <select
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 border-2 border-gray-300 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500
+                   focus:border-emerald-500"
                   required
                   disabled={editingBudget}
                 >
@@ -305,7 +306,8 @@ export default function Budget() {
                   type="number"
                   value={formData.amount}
                   onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                  className="w-full px-3 py-3 border border-gray-300 rounded-lg text-xl"
+         className="w-full px-3 py-3 border-2 border-gray-300 bg-white rounded-lg text-xl focus:outline-none focus:ring-2 focus:ring-emerald-500
+         focus:border-emerald-500"
                   placeholder="Contoh: 1000000"
                   required
                   min="0"
