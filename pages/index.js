@@ -3,11 +3,11 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import Layout from '../components/Layout'
 import Link from 'next/link'
-import LoadingSpinner from '../components/LoadingSpinner'
 import { useAuth } from '../context/AuthContext'
 
 export default function Dashboard() {
   const { user, userName } = useAuth()
+  const [darkMode, setDarkMode] = useState(false)
   const [monthData, setMonthData] = useState({
     totalIncome: 0,
     totalExpense: 0,
@@ -23,6 +23,10 @@ export default function Dashboard() {
   const currentMonth = new Date().toISOString().slice(0, 7)
 
   useEffect(() => {
+    const saved = localStorage.getItem('darkMode')
+    if (saved === 'true') {
+      setDarkMode(true)
+    }
     fetchDashboardData()
     fetchBudgetInfo()
   }, [])
@@ -103,11 +107,11 @@ export default function Dashboard() {
   return (
     <Layout>
       <div className="py-6">
-        <div className="mb-6 fade-in">
-          <h1 className="text-2xl font-bold text-gray-800">
+        <div className="mb-6">
+          <h1 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
             Halo, {userName}! 👋
           </h1>
-          <p className="text-gray-600">
+          <p className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
             {new Date().toLocaleDateString('id-ID', { 
               weekday: 'long',
               day: 'numeric',
@@ -117,8 +121,8 @@ export default function Dashboard() {
           </p>
         </div>
 
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 fade-in">
+        {/* Summary Cards - Tetap berwarna */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div className="bg-gradient-to-br from-emerald-400 to-emerald-600 text-white rounded-xl p-6 shadow-lg">
             <p className="text-sm opacity-90">💰 Total Pemasukan</p>
             <p className="text-2xl md:text-3xl font-bold mt-2">
@@ -145,27 +149,29 @@ export default function Dashboard() {
 
         {/* Budget Overview */}
         {budgetInfo.totalBudget > 0 && (
-          <div className="bg-white rounded-xl shadow-md p-6 mb-6 slide-up">
+          <div className={`rounded-xl shadow-md p-6 mb-6 ${
+            darkMode ? 'bg-gray-800' : 'bg-white'
+          }`}>
             <div className="flex justify-between items-center mb-3">
-              <h2 className="text-lg font-bold text-gray-800">
+              <h2 className={`text-lg font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
                 📊 Budget Overview
               </h2>
               <Link
                 href="/budget"
-                className="text-emerald-600 hover:text-emerald-700 text-sm"
+                className={darkMode ? 'text-emerald-400' : 'text-emerald-600'}
               >
                 Detail →
               </Link>
             </div>
             <div className="flex justify-between text-sm mb-2">
-              <span className="text-gray-600">
+              <span className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
                 Terpakai: {formatRupiah(budgetInfo.totalExpense)}
               </span>
-              <span className="text-gray-600">
+              <span className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
                 Budget: {formatRupiah(budgetInfo.totalBudget)}
               </span>
             </div>
-            <div className="w-full bg-gray-200 rounded-full h-4">
+            <div className={`w-full rounded-full h-4 ${darkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
               <div
                 className={`h-4 rounded-full transition-all ${
                   budgetInfo.percentage >= 100
@@ -177,14 +183,14 @@ export default function Dashboard() {
                 style={{ width: `${Math.min(budgetInfo.percentage, 100)}%` }}
               />
             </div>
-            <p className="text-sm text-gray-600 mt-2">
+            <p className={`text-sm mt-2 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
               {budgetInfo.percentage.toFixed(1)}% dari budget terpakai
             </p>
           </div>
         )}
 
         {/* Quick Actions */}
-        <div className="grid grid-cols-3 gap-4 mb-6 fade-in">
+        <div className="grid grid-cols-3 gap-4 mb-6">
           <Link
             href="/add"
             className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl p-4 text-center transition shadow"
@@ -209,27 +215,33 @@ export default function Dashboard() {
         </div>
 
         {/* Recent Transactions */}
-        <div className="bg-white rounded-xl shadow-md p-6 fade-in">
+        <div className={`rounded-xl shadow-md p-6 ${
+          darkMode ? 'bg-gray-800' : 'bg-white'
+        }`}>
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-bold text-gray-800">
+            <h2 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
               Transaksi Terbaru
             </h2>
             <Link
               href="/transactions"
-              className="text-emerald-600 hover:text-emerald-700 text-sm"
+              className={darkMode ? 'text-emerald-400' : 'text-emerald-600'}
             >
               Lihat Semua →
             </Link>
           </div>
 
           {loading ? (
-            <LoadingSpinner text="Memuat data..." />
+            <p className={`text-center py-4 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+              Loading...
+            </p>
           ) : monthData.recentTransactions.length === 0 ? (
             <div className="text-center py-8">
-              <p className="text-gray-500 mb-2">Belum ada transaksi bulan ini</p>
+              <p className={`mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                Belum ada transaksi bulan ini
+              </p>
               <Link
                 href="/add"
-                className="text-emerald-600 hover:text-emerald-700"
+                className={darkMode ? 'text-emerald-400' : 'text-emerald-600'}
               >
                 + Catat transaksi pertama
               </Link>
@@ -239,15 +251,19 @@ export default function Dashboard() {
               {monthData.recentTransactions.map((t) => (
                 <div
                   key={t.id}
-                  className="flex justify-between items-center py-3 border-b last:border-0"
+                  className={`flex justify-between items-center py-3 border-b last:border-0 ${
+                    darkMode ? 'border-gray-700' : 'border-gray-100'
+                  }`}
                 >
                   <div className="flex items-center gap-3">
                     <span className="text-2xl">
                       {t.type === 'income' ? '💰' : '💸'}
                     </span>
                     <div>
-                      <p className="font-semibold text-gray-800">{t.category}</p>
-                      <p className="text-xs text-gray-500">
+                      <p className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
+                        {t.category}
+                      </p>
+                      <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
                         {new Date(t.date).toLocaleDateString('id-ID', {
                           day: 'numeric',
                           month: 'short',
@@ -256,11 +272,11 @@ export default function Dashboard() {
                       </p>
                     </div>
                   </div>
-                  <span
-                    className={`font-bold ${
-                      t.type === 'income' ? 'text-emerald-600' : 'text-red-600'
-                    }`}
-                  >
+                  <span className={`font-bold ${
+                    t.type === 'income' 
+                      ? darkMode ? 'text-emerald-400' : 'text-emerald-600'
+                      : darkMode ? 'text-red-400' : 'text-red-600'
+                  }`}>
                     {t.type === 'income' ? '+' : '-'} {formatRupiah(t.amount)}
                   </span>
                 </div>

@@ -1,4 +1,5 @@
 // components/Layout.js
+import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
@@ -6,6 +7,22 @@ import { useRouter } from 'next/router'
 export default function Layout({ children }) {
   const { user, userName, signOut } = useAuth()
   const router = useRouter()
+  const [darkMode, setDarkMode] = useState(false)
+
+  // Load dark mode dari localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem('darkMode')
+    if (saved === 'true') {
+      setDarkMode(true)
+    }
+  }, [])
+
+  // Toggle dark mode
+  const toggleDarkMode = () => {
+    const newMode = !darkMode
+    setDarkMode(newMode)
+    localStorage.setItem('darkMode', newMode ? 'true' : 'false')
+  }
 
   const menuItems = [
     { path: '/', icon: '🏠', label: 'Dashboard' },
@@ -16,15 +33,36 @@ export default function Layout({ children }) {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className={`min-h-screen transition-colors duration-300 ${
+      darkMode ? 'bg-gray-900' : 'bg-gray-100'
+    }`}>
       {/* Header */}
-      <header className="bg-white shadow-md fixed top-0 w-full z-10">
+      <header className={`shadow-md fixed top-0 w-full z-10 transition-colors duration-300 ${
+        darkMode ? 'bg-gray-800' : 'bg-white'
+      }`}>
         <div className="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
-          <Link href="/" className="text-xl font-bold text-emerald-600">
+          <Link href="/" className={`text-xl font-bold ${
+            darkMode ? 'text-emerald-400' : 'text-emerald-600'
+          }`}>
             💰 DuoFinance
           </Link>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-gray-600 hidden sm:block">
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Dark Mode Toggle */}
+            <button
+              onClick={toggleDarkMode}
+              className={`p-2 rounded-lg transition ${
+                darkMode 
+                  ? 'bg-gray-700 hover:bg-gray-600' 
+                  : 'bg-gray-100 hover:bg-gray-200'
+              }`}
+              title={darkMode ? 'Mode Terang' : 'Mode Gelap'}
+            >
+              <span className="text-xl">{darkMode ? '☀️' : '🌙'}</span>
+            </button>
+            
+            <span className={`text-sm hidden sm:block ${
+              darkMode ? 'text-gray-300' : 'text-gray-600'
+            }`}>
               👤 {userName || user?.email}
             </span>
             <button
@@ -43,7 +81,11 @@ export default function Layout({ children }) {
       </main>
 
       {/* Bottom Navigation (Mobile) */}
-      <nav className="fixed bottom-0 w-full bg-white shadow-lg border-t md:hidden">
+      <nav className={`fixed bottom-0 w-full shadow-lg border-t md:hidden transition-colors duration-300 ${
+        darkMode 
+          ? 'bg-gray-800 border-gray-700' 
+          : 'bg-white border-gray-200'
+      }`}>
         <div className="flex justify-around">
           {menuItems.map((item) => (
             <Link
@@ -51,8 +93,8 @@ export default function Layout({ children }) {
               href={item.path}
               className={`flex flex-col items-center py-2 px-3 text-xs ${
                 router.pathname === item.path
-                  ? 'text-emerald-600'
-                  : 'text-gray-500'
+                  ? darkMode ? 'text-emerald-400' : 'text-emerald-600'
+                  : darkMode ? 'text-gray-400' : 'text-gray-500'
               }`}
             >
               <span className="text-2xl">{item.icon}</span>
@@ -63,7 +105,11 @@ export default function Layout({ children }) {
       </nav>
 
       {/* Desktop Navigation */}
-      <nav className="hidden md:block fixed bottom-0 w-full bg-white shadow-lg border-t">
+      <nav className={`hidden md:block fixed bottom-0 w-full shadow-lg border-t transition-colors duration-300 ${
+        darkMode 
+          ? 'bg-gray-800 border-gray-700' 
+          : 'bg-white border-gray-200'
+      }`}>
         <div className="max-w-6xl mx-auto flex justify-center gap-8">
           {menuItems.map((item) => (
             <Link
@@ -71,8 +117,12 @@ export default function Layout({ children }) {
               href={item.path}
               className={`flex items-center gap-2 py-4 px-6 ${
                 router.pathname === item.path
-                  ? 'text-emerald-600 border-t-2 border-emerald-600'
-                  : 'text-gray-500 hover:text-gray-700'
+                  ? darkMode 
+                    ? 'text-emerald-400 border-t-2 border-emerald-400' 
+                    : 'text-emerald-600 border-t-2 border-emerald-600'
+                  : darkMode 
+                    ? 'text-gray-400 hover:text-gray-300' 
+                    : 'text-gray-500 hover:text-gray-700'
               }`}
             >
               <span className="text-xl">{item.icon}</span>

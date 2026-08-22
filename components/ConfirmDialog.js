@@ -12,16 +12,16 @@ export default function ConfirmDialog({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-sm w-full p-6 fade-in">
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-sm w-full p-6 fade-in transition-colors">
         <div className="text-center mb-4">
           <div className="text-5xl mb-3">⚠️</div>
-          <h3 className="text-xl font-bold text-gray-800">{title}</h3>
-          <p className="text-gray-600 mt-2">{message}</p>
+          <h3 className="text-xl font-bold text-gray-800 dark:text-white">{title}</h3>
+          <p className="text-gray-600 dark:text-gray-400 mt-2">{message}</p>
         </div>
         <div className="flex gap-3">
           <button
             onClick={onClose}
-            className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-bold py-2 rounded-lg transition"
+            className="flex-1 bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-500 text-gray-700 dark:text-white font-bold py-2 rounded-lg transition"
           >
             {cancelText}
           </button>

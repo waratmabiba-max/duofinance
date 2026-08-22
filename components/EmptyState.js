@@ -9,10 +9,10 @@ export default function EmptyState({
   actionLink = '/add'
 }) {
   return (
-    <div className="text-center py-12 bg-white rounded-xl shadow">
+    <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-xl shadow transition-colors">
       <div className="text-6xl mb-4">{icon}</div>
-      <h3 className="text-lg font-bold text-gray-800 mb-2">{title}</h3>
-      <p className="text-gray-500 mb-4">{description}</p>
+      <h3 className="text-lg font-bold text-gray-800 dark:text-white mb-2">{title}</h3>
+      <p className="text-gray-500 dark:text-gray-400 mb-4">{description}</p>
       {actionLink && (
         <Link
           href={actionLink}

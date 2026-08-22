@@ -1,4 +1,4 @@
-// pages/_app.js
+// pages/_app.js - Tanpa ThemeProvider
 import '@/styles/globals.css'
 import { AuthProvider } from '../context/AuthContext'
 import { useRouter } from 'next/router'
