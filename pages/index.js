@@ -206,6 +206,13 @@ export default function Dashboard() {
             <span className="font-bold text-sm">Riwayat</span>
           </Link>
           <Link
+    href="/savings"
+    className="bg-orange-500 hover:bg-orange-600 text-white rounded-xl p-4 text-center transition shadow"
+  >
+    <span className="text-2xl block mb-1">🎯</span>
+    <span className="font-bold text-sm">Tabungan</span>
+  </Link>
+          <Link
             href="/budget"
             className="bg-purple-500 hover:bg-purple-600 text-white rounded-xl p-4 text-center transition shadow"
           >

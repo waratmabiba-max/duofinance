@@ -25,12 +25,13 @@ export default function Layout({ children }) {
   }
 
   const menuItems = [
-    { path: '/', icon: '🏠', label: 'Dashboard' },
-    { path: '/transactions', icon: '💰', label: 'Transaksi' },
-    { path: '/add', icon: '➕', label: 'Tambah' },
-    { path: '/budget', icon: '📊', label: 'Budget' },
-    { path: '/report', icon: '📈', label: 'Laporan' },
-  ]
+  { path: '/', icon: '🏠', label: 'Dashboard' },
+  { path: '/transactions', icon: '💰', label: 'Transaksi' },
+  { path: '/add', icon: '➕', label: 'Tambah' },
+  { path: '/savings', icon: '🎯', label: 'Tabungan' },
+  { path: '/budget', icon: '📊', label: 'Budget' },
+  { path: '/report', icon: '📈', label: 'Laporan' },
+]
 
   return (
     <div className={`min-h-screen transition-colors duration-300 ${
