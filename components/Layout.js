@@ -27,6 +27,7 @@ export default function Layout({ children }) {
     { path: '/transactions', icon: '💰', label: 'Riwayat' },
     { path: '/add', icon: '➕', label: 'Tambah' },
     { path: '/savings', icon: '🎯', label: 'Target' },
+    { path: '/recurring', icon: '🔄', label: 'Auto' },
     { path: '/budget', icon: '📊', label: 'Budget' },
     { path: '/report', icon: '📈', label: 'Laporan' },
   ]

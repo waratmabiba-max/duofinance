@@ -212,6 +212,10 @@ export default function Dashboard() {
     <span className="text-2xl block mb-1">🎯</span>
     <span className="font-bold text-sm">Tabungan</span>
   </Link>
+  <Link href="/recurring" className="bg-teal-500 hover:bg-teal-600 text-white rounded-xl p-3 sm:p-4 text-center transition shadow">
+    <span className="text-xl sm:text-2xl block mb-1">🔄</span>
+    <span className="font-bold text-xs sm:text-sm">Auto</span>
+  </Link>
           <Link
             href="/budget"
             className="bg-purple-500 hover:bg-purple-600 text-white rounded-xl p-4 text-center transition shadow"
