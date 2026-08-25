@@ -116,3 +116,12 @@ button:not(:disabled) {
     flex: 1;
   }
 }
+/* Hide scrollbar untuk bottom nav */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

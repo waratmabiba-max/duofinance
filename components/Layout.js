@@ -29,7 +29,8 @@ export default function Layout({ children }) {
     { path: '/savings', icon: '🎯', label: 'Target' },
     { path: '/recurring', icon: '🔄', label: 'Auto' },
     { path: '/budget', icon: '📊', label: 'Budget' },
-    { path: '/report', icon: '📈', label: 'Laporan' },
+    { path: '/comparison', icon: '📈', label: 'Compare' },
+    { path: '/report', icon: '📄', label: 'Laporan' },
   ]
 
   return (
@@ -79,25 +80,25 @@ export default function Layout({ children }) {
         {children}
       </main>
 
-      {/* Bottom Navigation (Mobile) */}
+      {/* Bottom Navigation (Mobile) - Scrollable */}
       <nav className={`fixed bottom-0 w-full shadow-lg border-t md:hidden transition-colors duration-300 ${
         darkMode 
           ? 'bg-gray-800 border-gray-700' 
           : 'bg-white border-gray-200'
       }`}>
-        <div className="flex justify-around items-stretch">
+        <div className="flex overflow-x-auto no-scrollbar">
           {menuItems.map((item) => (
             <Link
               key={item.path}
               href={item.path}
-              className={`flex flex-col items-center justify-center py-1.5 flex-1 text-[10px] leading-tight ${
+              className={`flex flex-col items-center justify-center py-1.5 px-3 flex-shrink-0 text-[10px] leading-tight ${
                 router.pathname === item.path
                   ? darkMode ? 'text-emerald-400' : 'text-emerald-600'
                   : darkMode ? 'text-gray-400' : 'text-gray-500'
               }`}
             >
               <span className="text-lg mb-0.5">{item.icon}</span>
-              <span className="truncate max-w-full px-0.5">{item.label}</span>
+              <span className="whitespace-nowrap">{item.label}</span>
             </Link>
           ))}
         </div>
@@ -109,12 +110,12 @@ export default function Layout({ children }) {
           ? 'bg-gray-800 border-gray-700' 
           : 'bg-white border-gray-200'
       }`}>
-        <div className="max-w-6xl mx-auto flex justify-center gap-6">
+        <div className="max-w-6xl mx-auto flex justify-center gap-4 overflow-x-auto">
           {menuItems.map((item) => (
             <Link
               key={item.path}
               href={item.path}
-              className={`flex items-center gap-2 py-4 px-4 ${
+              className={`flex items-center gap-2 py-4 px-3 whitespace-nowrap ${
                 router.pathname === item.path
                   ? darkMode 
                     ? 'text-emerald-400 border-t-2 border-emerald-400' 
