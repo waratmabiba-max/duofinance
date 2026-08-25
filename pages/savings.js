@@ -140,7 +140,6 @@ export default function Savings() {
     }
   }
 
-  // Handle custom amount input
   function handleCustomAmountChange(goalId, value) {
     setCustomAmounts({
       ...customAmounts,
@@ -148,7 +147,6 @@ export default function Savings() {
     })
   }
 
-  // Handle add custom amount
   function handleAddCustomMoney(goal) {
     const amount = parseFloat(customAmounts[goal.id])
     
@@ -307,22 +305,27 @@ export default function Savings() {
               {/* Target Amount */}
               <div className="mb-4">
                 <label className="block text-gray-700 font-bold mb-2">
-                  Target Jumlah (Rp)
+                  Target Jumlah
                 </label>
-                <input
-                  type="number"
-                  value={formData.target_amount}
-                  onChange={(e) => setFormData({ ...formData, target_amount: e.target.value })}
-                  className="w-full px-3 py-3 border-2 border-gray-300 bg-white rounded-lg text-xl"
-                  placeholder="Contoh: 5000000"
-                  required
-                  min="0"
-                  step="100000"
-                  style={{ backgroundColor: '#ffffff', color: '#000000' }}
-                />
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-semibold">
+                    Rp
+                  </span>
+                  <input
+                    type="number"
+                    value={formData.target_amount}
+                    onChange={(e) => setFormData({ ...formData, target_amount: e.target.value })}
+                    className="w-full pl-10 pr-3 py-3 border-2 border-gray-300 bg-white rounded-lg text-xl"
+                    placeholder="5.000.000"
+                    required
+                    min="0"
+                    step="100000"
+                    style={{ backgroundColor: '#ffffff', color: '#000000' }}
+                  />
+                </div>
                 {formData.target_amount && (
-                  <p className="text-gray-600 mt-2">
-                    {formatRupiah(formData.target_amount)}
+                  <p className="text-sm text-emerald-600 font-semibold mt-2">
+                    💰 {formatRupiah(formData.target_amount)}
                   </p>
                 )}
               </div>
@@ -330,18 +333,28 @@ export default function Savings() {
               {/* Current Amount */}
               <div className="mb-4">
                 <label className="block text-gray-700 font-bold mb-2">
-                  Sudah Terkumpul (Rp)
+                  Sudah Terkumpul
                 </label>
-                <input
-                  type="number"
-                  value={formData.current_amount}
-                  onChange={(e) => setFormData({ ...formData, current_amount: e.target.value })}
-                  className="w-full px-3 py-3 border-2 border-gray-300 bg-white rounded-lg text-xl"
-                  placeholder="0"
-                  min="0"
-                  step="100000"
-                  style={{ backgroundColor: '#ffffff', color: '#000000' }}
-                />
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-semibold">
+                    Rp
+                  </span>
+                  <input
+                    type="number"
+                    value={formData.current_amount}
+                    onChange={(e) => setFormData({ ...formData, current_amount: e.target.value })}
+                    className="w-full pl-10 pr-3 py-3 border-2 border-gray-300 bg-white rounded-lg text-xl"
+                    placeholder="0"
+                    min="0"
+                    step="100000"
+                    style={{ backgroundColor: '#ffffff', color: '#000000' }}
+                  />
+                </div>
+                {formData.current_amount && (
+                  <p className="text-sm text-blue-600 font-semibold mt-2">
+                    💵 {formatRupiah(formData.current_amount)}
+                  </p>
+                )}
               </div>
 
               {/* Deadline */}
@@ -488,20 +501,20 @@ export default function Savings() {
                       </div>
 
                       {/* Custom Amount Input */}
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 items-center w-full">
                         <input
                           type="number"
                           value={customAmounts[goal.id] || ''}
                           onChange={(e) => handleCustomAmountChange(goal.id, e.target.value)}
                           placeholder="Jumlah lain..."
-                          className="flex-1 px-3 py-2 border-2 border-gray-300 bg-white rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          className="flex-1 min-w-0 px-3 py-2 border-2 border-gray-300 bg-white rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                           min="1000"
                           step="1000"
                           style={{ backgroundColor: '#ffffff', color: '#000000' }}
                         />
                         <button
                           onClick={() => handleAddCustomMoney(goal)}
-                          className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-bold transition"
+                          className="flex-shrink-0 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-bold transition whitespace-nowrap"
                         >
                           Tambah
                         </button>
