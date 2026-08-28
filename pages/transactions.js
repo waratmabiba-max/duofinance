@@ -51,7 +51,6 @@ export default function Transactions() {
 
     if (error) {
       console.error('Error:', error)
-      alert('Gagal memuat data: ' + error.message)
     } else {
       setTransactions(data || [])
       calculateSummary(data || [])
@@ -124,22 +123,14 @@ export default function Transactions() {
     return date.toLocaleDateString('id-ID', options)
   }
 
+  // FIX BUG #2: Format Rupiah lengkap tanpa pembulatan
   const formatRupiah = (angka) => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
       currency: 'IDR',
       minimumFractionDigits: 0,
-    }).format(angka)
-  }
-
-  // Format untuk mobile (lebih pendek)
-  const formatRupiahMobile = (angka) => {
-    if (angka >= 1000000) {
-      return `${(angka / 1000000).toFixed(1)}jt`
-    } else if (angka >= 1000) {
-      return `${(angka / 1000).toFixed(0)}rb`
-    }
-    return angka.toString()
+      maximumFractionDigits: 0,
+    }).format(angka || 0)
   }
 
   const generateMonthOptions = () => {
@@ -169,14 +160,14 @@ export default function Transactions() {
           </div>
           <div className="bg-white rounded-xl shadow p-3 sm:p-4">
             <p className="text-xs text-gray-500">Pemasukan</p>
-            <p className="text-lg sm:text-xl font-bold text-emerald-600">
-              {formatRupiahMobile(summary.totalIncome)}
+            <p className="text-sm sm:text-base font-bold text-emerald-600 whitespace-nowrap">
+              {formatRupiah(summary.totalIncome)}
             </p>
           </div>
           <div className="bg-white rounded-xl shadow p-3 sm:p-4">
             <p className="text-xs text-gray-500">Pengeluaran</p>
-            <p className="text-lg sm:text-xl font-bold text-red-600">
-              {formatRupiahMobile(summary.totalExpense)}
+            <p className="text-sm sm:text-base font-bold text-red-600 whitespace-nowrap">
+              {formatRupiah(summary.totalExpense)}
             </p>
           </div>
         </div>
@@ -187,7 +178,8 @@ export default function Transactions() {
             <select
               value={currentMonth}
               onChange={(e) => setCurrentMonth(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg flex-1 min-w-[120px] text-sm"
+              className="px-3 py-2 border-2 border-gray-300 rounded-lg flex-1 min-w-[120px] text-sm"
+              style={{ backgroundColor: '#ffffff', color: '#000000' }}
             >
               {generateMonthOptions().map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -234,7 +226,8 @@ export default function Transactions() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="🔍 Cari..."
-              className="px-3 py-2 border border-gray-300 rounded-lg flex-1 min-w-[120px] text-sm"
+              className="px-3 py-2 border-2 border-gray-300 rounded-lg flex-1 min-w-[120px] text-sm"
+              style={{ backgroundColor: '#ffffff', color: '#000000' }}
             />
           </div>
         </div>
@@ -293,7 +286,7 @@ export default function Transactions() {
                                 : 'text-red-600'
                             }`}
                           >
-                            {t.type === 'income' ? '+' : '-'} {formatRupiahMobile(t.amount)}
+                            {t.type === 'income' ? '+' : '-'} {formatRupiah(t.amount)}
                           </span>
                           <button
                             onClick={() => confirmDelete(t)}

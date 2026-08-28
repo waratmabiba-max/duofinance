@@ -36,19 +36,25 @@ export default function AddTransaction() {
   const [category, setCategory] = useState('')
   const [note, setNote] = useState('')
   const [date, setDate] = useState(() => {
-    const today = new Date()
-    return today.toISOString().split('T')[0]
+    // FIX BUG #1: Gunakan waktu lokal, bukan UTC
+    const now = new Date()
+    const year = now.getFullYear()
+    const month = String(now.getMonth() + 1).padStart(2, '0')
+    const day = String(now.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
   })
   const [loading, setLoading] = useState(false)
   const [toast, setToast] = useState(null)
 
   const filteredCategories = categories[type]
 
+  // FIX BUG #2: Format Rupiah lengkap tanpa pembulatan
   const formatRupiah = (angka) => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
       currency: 'IDR',
       minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
     }).format(angka || 0)
   }
 
@@ -102,10 +108,15 @@ export default function AddTransaction() {
         type: 'success'
       })
       
+      // Reset form dengan tanggal lokal
       setAmount('')
       setCategory('')
       setNote('')
-      setDate(new Date().toISOString().split('T')[0])
+      const now = new Date()
+      const year = now.getFullYear()
+      const month = String(now.getMonth() + 1).padStart(2, '0')
+      const day = String(now.getDate()).padStart(2, '0')
+      setDate(`${year}-${month}-${day}`)
       setLoading(false)
     }
   }
@@ -169,16 +180,15 @@ export default function AddTransaction() {
               Jumlah Uang
             </label>
             <input
-           type="number"
-           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-           className="w-full px-3 py-3 border-2 border-gray-400 bg-white text-gray-900 rounded-lg text-2xl focus:outline-none focus:ring-2 
-           focus:ring-emerald-500 focus:border-emerald-500"
-        placeholder="50000"
-        required
-        min="0"
-        step="1000"
-        style={{ backgroundColor: '#ffffff', color: '#000000' }}
+              type="number"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full px-3 py-3 border-2 border-gray-400 bg-white text-gray-900 rounded-lg text-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+              placeholder="50000"
+              required
+              min="0"
+              step="100"
+              style={{ backgroundColor: '#ffffff', color: '#000000' }}
             />
             {amount && (
               <p className="text-gray-600 mt-2 text-lg">
@@ -217,14 +227,13 @@ export default function AddTransaction() {
               Tanggal
             </label>
             <input
-        type="date"
-        value={date}
-     onChange={(e) => setDate(e.target.value)}
-     className="w-full px-3 py-2 border-2 border-gray-400 bg-white text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 
-     focus:border-emerald-500"
-     required
-     style={{ backgroundColor: '#ffffff', color: '#000000' }}
-      />
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="w-full px-3 py-2 border-2 border-gray-400 bg-white text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+              required
+              style={{ backgroundColor: '#ffffff', color: '#000000' }}
+            />
           </div>
 
           {/* Catatan */}
@@ -233,13 +242,13 @@ export default function AddTransaction() {
               Catatan (Opsional)
             </label>
             <textarea
-  value={note}
-  onChange={(e) => setNote(e.target.value)}
-  className="w-full px-3 py-2 border-2 border-gray-400 bg-white text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-  rows="3"
-  placeholder="Contoh: Makan siang di warung padang"
-  style={{ backgroundColor: '#ffffff', color: '#000000' }}
-/>
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              className="w-full px-3 py-2 border-2 border-gray-400 bg-white text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+              rows="3"
+              placeholder="Contoh: Makan siang di warung padang"
+              style={{ backgroundColor: '#ffffff', color: '#000000' }}
+            />
           </div>
 
           {/* Submit Button */}
