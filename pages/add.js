@@ -36,7 +36,6 @@ export default function AddTransaction() {
   const [category, setCategory] = useState('')
   const [note, setNote] = useState('')
   const [date, setDate] = useState(() => {
-    // FIX BUG #1: Gunakan waktu lokal, bukan UTC
     const now = new Date()
     const year = now.getFullYear()
     const month = String(now.getMonth() + 1).padStart(2, '0')
@@ -48,32 +47,22 @@ export default function AddTransaction() {
 
   const filteredCategories = categories[type]
 
-  // FIX BUG #2: Format Rupiah lengkap tanpa pembulatan
   const formatRupiah = (angka) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(angka || 0)
+    const num = parseInt(angka) || 0
+    return 'Rp ' + num.toLocaleString('id-ID')
   }
 
   async function handleSubmit(e) {
     e.preventDefault()
     
     if (!category) {
-      setToast({
-        message: 'Pilih kategori dulu!',
-        type: 'warning'
-      })
+      setToast({ message: 'Pilih kategori dulu!', type: 'warning' })
       return
     }
 
-    if (!amount || parseFloat(amount) <= 0) {
-      setToast({
-        message: 'Jumlah harus lebih dari 0!',
-        type: 'warning'
-      })
+    const amountNum = parseInt(amount) || 0
+    if (amountNum <= 0) {
+      setToast({ message: 'Jumlah harus lebih dari 0!', type: 'warning' })
       return
     }
 
@@ -85,7 +74,7 @@ export default function AddTransaction() {
         {
           user_id: user.id,
           type,
-          amount: parseFloat(amount),
+          amount: amountNum,
           category,
           note: note || null,
           date,
@@ -95,20 +84,14 @@ export default function AddTransaction() {
 
     if (error) {
       console.error('Error:', error)
-      setToast({
-        message: 'Gagal menyimpan: ' + error.message,
-        type: 'error'
-      })
+      setToast({ message: 'Gagal menyimpan: ' + error.message, type: 'error' })
       setLoading(false)
     } else {
-      console.log('Transaksi berhasil disimpan:', data)
-      
       setToast({
-        message: `${type === 'expense' ? 'Pengeluaran' : 'Pemasukan'} sebesar ${formatRupiah(amount)} berhasil disimpan!`,
+        message: `Transaksi ${type === 'expense' ? 'pengeluaran' : 'pemasukan'} sebesar ${formatRupiah(amountNum)} berhasil!`,
         type: 'success'
       })
       
-      // Reset form dengan tanggal lokal
       setAmount('')
       setCategory('')
       setNote('')
@@ -124,7 +107,7 @@ export default function AddTransaction() {
   return (
     <Layout>
       <div className="py-6 max-w-lg mx-auto">
-        <h1 className="text-2xl font-bold text-gray-800 mb-6 fade-in">
+        <h1 className="text-2xl font-bold text-gray-800 mb-6">
           ➕ Tambah Transaksi
         </h1>
 
@@ -136,7 +119,7 @@ export default function AddTransaction() {
           />
         )}
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-md p-6 fade-in">
+        <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-md p-6" noValidate>
           {/* Tipe Transaksi */}
           <div className="mb-6">
             <label className="block text-gray-700 font-bold mb-2">
@@ -149,10 +132,10 @@ export default function AddTransaction() {
                   setType('expense')
                   setCategory('')
                 }}
-                className={`py-3 rounded-lg font-bold transition border-2 ${
+                className={`py-3 rounded-lg font-bold border-2 ${
                   type === 'expense'
-                    ? 'bg-red-500 border-red-600 text-white shadow-lg'
-                    : 'bg-white border-gray-300 text-gray-800 hover:bg-gray-100'
+                    ? 'bg-red-500 border-red-600 text-white'
+                    : 'bg-white border-gray-300 text-gray-800'
                 }`}
               >
                 💸 Pengeluaran
@@ -163,10 +146,10 @@ export default function AddTransaction() {
                   setType('income')
                   setCategory('')
                 }}
-                className={`py-3 rounded-lg font-bold transition border-2 ${
+                className={`py-3 rounded-lg font-bold border-2 ${
                   type === 'income'
-                    ? 'bg-emerald-500 border-emerald-600 text-white shadow-lg'
-                    : 'bg-white border-gray-300 text-gray-800 hover:bg-gray-100'
+                    ? 'bg-emerald-500 border-emerald-600 text-white'
+                    : 'bg-white border-gray-300 text-gray-800'
                 }`}
               >
                 💰 Pemasukan
@@ -174,24 +157,27 @@ export default function AddTransaction() {
             </div>
           </div>
 
-          {/* Jumlah */}
+          {/* Jumlah Uang - PASTI BERHASIL */}
           <div className="mb-6">
             <label className="block text-gray-700 font-bold mb-2">
-              Jumlah Uang
+              Jumlah Uang (Rp)
             </label>
             <input
-              type="number"
+              type="text"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="w-full px-3 py-3 border-2 border-gray-400 bg-white text-gray-900 rounded-lg text-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-              placeholder="50000"
+              onChange={(e) => {
+                // Hanya izinkan angka
+                const value = e.target.value.replace(/[^0-9]/g, '')
+                setAmount(value)
+              }}
+              className="w-full px-3 py-3 border-2 border-gray-400 bg-white text-gray-900 rounded-lg text-2xl"
+              placeholder="10000"
               required
-              min="0"
-              step="100"
+              autoComplete="off"
               style={{ backgroundColor: '#ffffff', color: '#000000' }}
             />
             {amount && (
-              <p className="text-gray-600 mt-2 text-lg">
+              <p className="text-emerald-600 font-semibold mt-2 text-lg">
                 {formatRupiah(amount)}
               </p>
             )}
@@ -208,10 +194,10 @@ export default function AddTransaction() {
                   key={cat.name}
                   type="button"
                   onClick={() => setCategory(cat.name)}
-                  className={`p-3 rounded-lg text-center transition border-2 ${
+                  className={`p-3 rounded-lg text-center border-2 ${
                     category === cat.name
-                      ? 'bg-emerald-500 border-emerald-600 text-white shadow-lg'
-                      : 'bg-white border-gray-300 text-gray-800 hover:bg-gray-100 hover:border-gray-400'
+                      ? 'bg-emerald-500 border-emerald-600 text-white'
+                      : 'bg-white border-gray-300 text-gray-800'
                   }`}
                 >
                   <span className="text-2xl block mb-1">{cat.icon}</span>
@@ -230,7 +216,7 @@ export default function AddTransaction() {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full px-3 py-2 border-2 border-gray-400 bg-white text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+              className="w-full px-3 py-2 border-2 border-gray-400 bg-white text-gray-900 rounded-lg"
               required
               style={{ backgroundColor: '#ffffff', color: '#000000' }}
             />
@@ -244,7 +230,7 @@ export default function AddTransaction() {
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="w-full px-3 py-2 border-2 border-gray-400 bg-white text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+              className="w-full px-3 py-2 border-2 border-gray-400 bg-white text-gray-900 rounded-lg"
               rows="3"
               placeholder="Contoh: Makan siang di warung padang"
               style={{ backgroundColor: '#ffffff', color: '#000000' }}
@@ -255,7 +241,7 @@ export default function AddTransaction() {
           <button
             type="submit"
             disabled={loading}
-            className={`w-full text-white font-bold py-3 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed ${
+            className={`w-full text-white font-bold py-3 rounded-lg ${
               type === 'expense'
                 ? 'bg-red-500 hover:bg-red-600'
                 : 'bg-emerald-500 hover:bg-emerald-600'
@@ -264,14 +250,14 @@ export default function AddTransaction() {
             {loading ? 'Menyimpan...' : '💾 Simpan Transaksi'}
           </button>
 
-          {/* Quick Fill Buttons */}
+          {/* Quick Fill */}
           <div className="mt-4 grid grid-cols-4 gap-2">
             {[10000, 20000, 50000, 100000].map((quickAmount) => (
               <button
                 key={quickAmount}
                 type="button"
                 onClick={() => setAmount(quickAmount.toString())}
-                className="py-2 px-2 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 transition"
+                className="py-2 px-2 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700"
               >
                 {quickAmount >= 1000 ? `${quickAmount/1000}rb` : quickAmount}
               </button>
