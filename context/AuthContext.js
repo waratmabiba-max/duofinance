@@ -7,9 +7,19 @@ const AuthContext = createContext({})
 
 // Mapping email ke nama
 const USER_NAMES = {
-  'waratmabiba@gmail.com': '👨 Suami',
-  'nisadinifebriana92@gmail.com': '👩 Istri',
-  // Tambahkan email lain jika perlu
+  'waratmabiba@gmail.com': 'Suami',
+  'nisadinifebriana92@gmail.com': 'Istri',
+}
+
+// Function untuk get nama dari user_id
+export function getUserNameById(userId) {
+  // Ini perlu diupdate dengan user ID dari Supabase
+  // Bisa cek di Supabase Dashboard → Authentication → Users
+  const USER_IDS = {
+    // Format: 'user_id_dari_supabase': 'Suami'
+    // Nanti kita update setelah tau ID-nya
+  }
+  return USER_IDS[userId] || 'Unknown'
 }
 
 export function AuthProvider({ children }) {
@@ -23,7 +33,6 @@ export function AuthProvider({ children }) {
       (event, session) => {
         if (session) {
           setUser(session.user)
-          // Set nama berdasarkan email
           const name = USER_NAMES[session.user.email] || session.user.email
           setUserName(name)
         } else {
@@ -53,7 +62,6 @@ export function AuthProvider({ children }) {
     })
     if (error) throw error
     
-    // Set nama setelah login
     const name = USER_NAMES[email] || email
     setUserName(name)
     

@@ -7,10 +7,29 @@ import LoadingSpinner from '../components/LoadingSpinner'
 import EmptyState from '../components/EmptyState'
 import ConfirmDialog from '../components/ConfirmDialog'
 
+// Mapping user ID
+const USER_INFO = {
+  '04d7e74c-bb9a-4bac-8934-38ebb4e83c48': { 
+    name: 'Suami', 
+    color: 'bg-blue-100 text-blue-700', 
+    icon: '👨',
+    border: 'border-blue-200',
+    textColor: 'text-blue-600'
+  },
+  '8fbbdb7a-9a79-49bc-87b0-32690a56a4d6': { 
+    name: 'Istri', 
+    color: 'bg-pink-100 text-pink-700', 
+    icon: '👩',
+    border: 'border-pink-200',
+    textColor: 'text-pink-600'
+  },
+}
+
 export default function Transactions() {
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useState('all') // all, income, expense
+  const [personFilter, setPersonFilter] = useState('all') // all, suami, istri
   const [searchTerm, setSearchTerm] = useState('')
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date()
@@ -21,12 +40,16 @@ export default function Transactions() {
     totalExpense: 0,
     count: 0,
   })
+  const [personSummary, setPersonSummary] = useState({
+    suami: { income: 0, expense: 0, count: 0 },
+    istri: { income: 0, expense: 0, count: 0 },
+  })
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
 
   useEffect(() => {
     fetchTransactions()
-  }, [filter, currentMonth])
+  }, [filter, personFilter, currentMonth])
 
   async function fetchTransactions() {
     setLoading(true)
@@ -41,6 +64,12 @@ export default function Transactions() {
       query = query.eq('type', filter)
     }
 
+    if (personFilter === 'suami') {
+      query = query.eq('user_id', '04d7e74c-bb9a-4bac-8934-38ebb4e83c48')
+    } else if (personFilter === 'istri') {
+      query = query.eq('user_id', '8fbbdb7a-9a79-49bc-87b0-32690a56a4d6')
+    }
+
     if (currentMonth) {
       const startDate = `${currentMonth}-01`
       const endDate = `${currentMonth}-31`
@@ -51,10 +80,14 @@ export default function Transactions() {
 
     if (error) {
       console.error('Error:', error)
-    } else {
-      setTransactions(data || [])
-      calculateSummary(data || [])
+      setLoading(false)
+      return
     }
+
+    const allData = data || []
+    setTransactions(allData)
+    calculateSummary(allData)
+    calculatePersonSummary(allData)
     setLoading(false)
   }
 
@@ -77,6 +110,24 @@ export default function Transactions() {
     })
   }
 
+  function calculatePersonSummary(data) {
+    const suamiData = data.filter(t => t.user_id === '04d7e74c-bb9a-4bac-8934-38ebb4e83c48')
+    const istriData = data.filter(t => t.user_id === '8fbbdb7a-9a79-49bc-87b0-32690a56a4d6')
+
+    setPersonSummary({
+      suami: {
+        income: suamiData.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0),
+        expense: suamiData.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0),
+        count: suamiData.length,
+      },
+      istri: {
+        income: istriData.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0),
+        expense: istriData.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0),
+        count: istriData.length,
+      },
+    })
+  }
+
   async function handleDelete() {
     if (!deleteTarget) return
 
@@ -96,6 +147,16 @@ export default function Transactions() {
   function confirmDelete(transaction) {
     setDeleteTarget(transaction)
     setShowDeleteDialog(true)
+  }
+
+  function getUserInfo(userId) {
+    return USER_INFO[userId] || { 
+      name: 'Unknown', 
+      color: 'bg-gray-100 text-gray-600', 
+      icon: '❓',
+      border: 'border-gray-200',
+      textColor: 'text-gray-600'
+    }
   }
 
   const filteredTransactions = transactions.filter((t) => {
@@ -123,7 +184,6 @@ export default function Transactions() {
     return date.toLocaleDateString('id-ID', options)
   }
 
-  // FIX BUG #2: Format Rupiah lengkap tanpa pembulatan
   const formatRupiah = (angka) => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
@@ -148,73 +208,132 @@ export default function Transactions() {
   return (
     <Layout>
       <div className="py-6">
-        <h1 className="text-2xl font-bold text-gray-800 mb-6 fade-in">
+        <h1 className="text-2xl font-bold text-gray-800 mb-6">
           💰 Riwayat Transaksi
         </h1>
 
-        {/* Summary Cards */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6 fade-in">
-          <div className="bg-white rounded-xl shadow p-3 sm:p-4">
-            <p className="text-xs text-gray-500">Transaksi</p>
-            <p className="text-lg sm:text-xl font-bold text-gray-800">{summary.count}</p>
+        {/* Month Selector */}
+        <div className="mb-4">
+          <select
+            value={currentMonth}
+            onChange={(e) => setCurrentMonth(e.target.value)}
+            className="px-4 py-2 border-2 border-gray-300 bg-white rounded-lg"
+            style={{ backgroundColor: '#ffffff', color: '#000000' }}
+          >
+            {generateMonthOptions().map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Summary Suami & Istri */}
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-4">
+          {/* Suami Summary */}
+          <div className="bg-blue-50 border-2 border-blue-200 rounded-xl p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-2xl">👨</span>
+              <h3 className="font-bold text-blue-700">Suami</h3>
+              <span className="text-xs text-blue-500">({personSummary.suami.count} transaksi)</span>
+            </div>
+            <div className="space-y-1 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-600">Masuk:</span>
+                <span className="font-semibold text-emerald-600">{formatRupiah(personSummary.suami.income)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Keluar:</span>
+                <span className="font-semibold text-red-600">{formatRupiah(personSummary.suami.expense)}</span>
+              </div>
+            </div>
           </div>
-          <div className="bg-white rounded-xl shadow p-3 sm:p-4">
-            <p className="text-xs text-gray-500">Pemasukan</p>
-            <p className="text-sm sm:text-base font-bold text-emerald-600 whitespace-nowrap">
-              {formatRupiah(summary.totalIncome)}
-            </p>
-          </div>
-          <div className="bg-white rounded-xl shadow p-3 sm:p-4">
-            <p className="text-xs text-gray-500">Pengeluaran</p>
-            <p className="text-sm sm:text-base font-bold text-red-600 whitespace-nowrap">
-              {formatRupiah(summary.totalExpense)}
-            </p>
+
+          {/* Istri Summary */}
+          <div className="bg-pink-50 border-2 border-pink-200 rounded-xl p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-2xl">👩</span>
+              <h3 className="font-bold text-pink-700">Istri</h3>
+              <span className="text-xs text-pink-500">({personSummary.istri.count} transaksi)</span>
+            </div>
+            <div className="space-y-1 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-600">Masuk:</span>
+                <span className="font-semibold text-emerald-600">{formatRupiah(personSummary.istri.income)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Keluar:</span>
+                <span className="font-semibold text-red-600">{formatRupiah(personSummary.istri.expense)}</span>
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Filters */}
-        <div className="bg-white rounded-xl shadow p-4 mb-6 slide-up">
-          <div className="flex flex-wrap gap-2 sm:gap-3">
-            <select
-              value={currentMonth}
-              onChange={(e) => setCurrentMonth(e.target.value)}
-              className="px-3 py-2 border-2 border-gray-300 rounded-lg flex-1 min-w-[120px] text-sm"
-              style={{ backgroundColor: '#ffffff', color: '#000000' }}
+        <div className="bg-white rounded-xl shadow p-4 mb-6">
+          {/* Person Filter */}
+          <div className="flex gap-2 mb-3">
+            <button
+              onClick={() => setPersonFilter('all')}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold ${
+                personFilter === 'all' 
+                  ? 'bg-gray-800 text-white' 
+                  : 'bg-gray-200 text-gray-600'
+              }`}
             >
-              {generateMonthOptions().map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              Semua
+            </button>
+            <button
+              onClick={() => setPersonFilter('suami')}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold ${
+                personFilter === 'suami' 
+                  ? 'bg-blue-500 text-white' 
+                  : 'bg-blue-100 text-blue-600'
+              }`}
+            >
+              👨 Suami
+            </button>
+            <button
+              onClick={() => setPersonFilter('istri')}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold ${
+                personFilter === 'istri' 
+                  ? 'bg-pink-500 text-white' 
+                  : 'bg-pink-100 text-pink-600'
+              }`}
+            >
+              👩 Istri
+            </button>
+          </div>
 
+          {/* Type Filter & Search */}
+          <div className="flex flex-wrap gap-2">
             <div className="flex gap-1 sm:gap-2">
               <button
                 onClick={() => setFilter('all')}
-                className={`px-3 sm:px-4 py-2 rounded-lg transition text-sm ${
+                className={`px-3 sm:px-4 py-2 rounded-lg text-sm ${
                   filter === 'all' 
                     ? 'bg-gray-800 text-white' 
-                    : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+                    : 'bg-gray-200 text-gray-600'
                 }`}
               >
                 Semua
               </button>
               <button
                 onClick={() => setFilter('income')}
-                className={`px-3 sm:px-4 py-2 rounded-lg transition text-sm ${
+                className={`px-3 sm:px-4 py-2 rounded-lg text-sm ${
                   filter === 'income' 
                     ? 'bg-emerald-500 text-white' 
-                    : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+                    : 'bg-gray-200 text-gray-600'
                 }`}
               >
                 💰 Masuk
               </button>
               <button
                 onClick={() => setFilter('expense')}
-                className={`px-3 sm:px-4 py-2 rounded-lg transition text-sm ${
+                className={`px-3 sm:px-4 py-2 rounded-lg text-sm ${
                   filter === 'expense' 
                     ? 'bg-red-500 text-white' 
-                    : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+                    : 'bg-gray-200 text-gray-600'
                 }`}
               >
                 💸 Keluar
@@ -246,59 +365,65 @@ export default function Transactions() {
         ) : (
           <div className="space-y-4 sm:space-y-6">
             {Object.entries(groupedTransactions).map(([date, transactions]) => (
-              <div key={date} className="fade-in">
+              <div key={date}>
                 <h2 className="text-sm font-bold text-gray-500 mb-2 px-2">
                   {formatDate(date)}
                 </h2>
                 <div className="bg-white rounded-xl shadow overflow-hidden">
-                  {transactions.map((t, index) => (
-                    <div
-                      key={t.id}
-                      className={`p-3 sm:p-4 hover:bg-gray-50 transition ${
-                        index !== transactions.length - 1 ? 'border-b' : ''
-                      }`}
-                    >
-                      <div className="flex items-start gap-2 sm:gap-3">
-                        <div
-                          className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-lg sm:text-xl flex-shrink-0 ${
-                            t.type === 'income' ? 'bg-emerald-100' : 'bg-red-100'
-                          }`}
-                        >
-                          {t.type === 'income' ? '💰' : '💸'}
-                        </div>
-                        
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-gray-800 text-sm sm:text-base truncate">
-                            {t.category}
-                          </p>
-                          {t.note && (
-                            <p className="text-xs text-gray-500 truncate">
-                              {t.note}
-                            </p>
-                          )}
-                        </div>
-                        
-                        <div className="flex flex-col items-end gap-1 sm:gap-2 flex-shrink-0">
-                          <span
-                            className={`font-bold text-sm sm:text-base whitespace-nowrap ${
-                              t.type === 'income' 
-                                ? 'text-emerald-600' 
-                                : 'text-red-600'
+                  {transactions.map((t, index) => {
+                    const userInfo = getUserInfo(t.user_id)
+                    return (
+                      <div
+                        key={t.id}
+                        className={`p-3 sm:p-4 hover:bg-gray-50 ${
+                          index !== transactions.length - 1 ? 'border-b' : ''
+                        }`}
+                      >
+                        <div className="flex items-start gap-2 sm:gap-3">
+                          <div
+                            className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-lg sm:text-xl flex-shrink-0 ${
+                              t.type === 'income' ? 'bg-emerald-100' : 'bg-red-100'
                             }`}
                           >
-                            {t.type === 'income' ? '+' : '-'} {formatRupiah(t.amount)}
-                          </span>
-                          <button
-                            onClick={() => confirmDelete(t)}
-                            className="text-gray-400 hover:text-red-500 transition p-1"
-                            title="Hapus"
-                          >
-                            🗑️
-                          </button>
+                            {t.type === 'income' ? '💰' : '💸'}
+                          </div>
+                          
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-gray-800 text-sm sm:text-base">
+                              {t.category}
+                            </p>
+                            {t.note && (
+                              <p className="text-xs text-gray-500 truncate">
+                                {t.note}
+                              </p>
+                            )}
+                            <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${userInfo.color} ${userInfo.border}`}>
+                              {userInfo.icon} {userInfo.name}
+                            </span>
+                          </div>
+                          
+                          <div className="flex flex-col items-end gap-1 sm:gap-2 flex-shrink-0">
+                            <span
+                              className={`font-bold text-sm sm:text-base whitespace-nowrap ${
+                                t.type === 'income' 
+                                  ? 'text-emerald-600' 
+                                  : 'text-red-600'
+                              }`}
+                            >
+                              {t.type === 'income' ? '+' : '-'} {formatRupiah(t.amount)}
+                            </span>
+                            <button
+                              onClick={() => confirmDelete(t)}
+                              className="text-gray-400 hover:text-red-500 p-1"
+                              title="Hapus"
+                            >
+                              🗑️
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               </div>
             ))}
