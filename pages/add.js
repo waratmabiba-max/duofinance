@@ -157,16 +157,16 @@ export default function AddTransaction() {
             </div>
           </div>
 
-          {/* Jumlah Uang - PASTI BERHASIL */}
+          {/* Jumlah Uang */}
           <div className="mb-6">
             <label className="block text-gray-700 font-bold mb-2">
               Jumlah Uang (Rp)
             </label>
             <input
               type="text"
+              inputMode="numeric"
               value={amount}
               onChange={(e) => {
-                // Hanya izinkan angka
                 const value = e.target.value.replace(/[^0-9]/g, '')
                 setAmount(value)
               }}
@@ -174,7 +174,7 @@ export default function AddTransaction() {
               placeholder="10000"
               required
               autoComplete="off"
-              style={{ backgroundColor: '#ffffff', color: '#000000' }}
+              style={{ backgroundColor: '#ffffff', color: '#000000', fontSize: '16px' }}
             />
             {amount && (
               <p className="text-emerald-600 font-semibold mt-2 text-lg">
