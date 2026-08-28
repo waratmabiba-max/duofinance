@@ -32,7 +32,32 @@ export default function Dashboard() {
     const endDate = `${currentMonth}-31`
 
     try {
-      const { data: transactions, error } = await supabase
+      // FIX: Fetch SEMUA transaksi untuk hitung total
+      const { data: allTransactions, error: allError } = await supabase
+        .from('transactions')
+        .select('*')
+        .gte('date', startDate)
+        .lte('date', endDate)
+
+      if (allError) {
+        console.error('Supabase error:', allError.message)
+        return
+      }
+
+      // Hitung total dari SEMUA transaksi
+      let totalIncome = 0
+      let totalExpense = 0
+
+      allTransactions?.forEach((t) => {
+        if (t.type === 'income') {
+          totalIncome += t.amount
+        } else {
+          totalExpense += t.amount
+        }
+      })
+
+      // FIX: Fetch 10 transaksi terakhir untuk tampilan
+      const { data: recentTransactions, error: recentError } = await supabase
         .from('transactions')
         .select('*')
         .gte('date', startDate)
@@ -41,27 +66,15 @@ export default function Dashboard() {
         .order('created_at', { ascending: false })
         .limit(10)
 
-      if (error) {
-        console.error('Supabase error:', error.message)
-        return
+      if (recentError) {
+        console.error('Supabase error:', recentError.message)
       }
-
-      let totalIncome = 0
-      let totalExpense = 0
-
-      transactions?.forEach((t) => {
-        if (t.type === 'income') {
-          totalIncome += t.amount
-        } else {
-          totalExpense += t.amount
-        }
-      })
 
       setMonthData({
         totalIncome,
         totalExpense,
         balance: totalIncome - totalExpense,
-        recentTransactions: transactions || [],
+        recentTransactions: recentTransactions || [],
       })
     } catch (err) {
       console.error('Network error:', err.message)
@@ -101,7 +114,7 @@ export default function Dashboard() {
     }
   }
 
-  // FIX BUG #2: Format Rupiah lengkap
+  // Format Rupiah lengkap tanpa pembulatan
   const formatRupiah = (angka) => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
