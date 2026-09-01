@@ -56,7 +56,9 @@ export default function Budget() {
 
   async function fetchExpenses() {
     const startDate = `${currentMonth}-01`
-    const endDate = `${currentMonth}-31`
+    const [y, m] = currentMonth.split("-")
+    const lastDay = new Date(parseInt(y), parseInt(m), 0).getDate()
+    const endDate = `${currentMonth}-${String(lastDay).padStart(2, "0")}`
 
     const { data, error } = await supabase
       .from('transactions')

@@ -35,7 +35,9 @@ export default function Report() {
     setLoading(true)
     
     const startDate = `${reportMonth}-01`
-    const endDate = `${reportMonth}-31`
+    const [y, m] = reportMonth.split("-")
+    const lastDay = new Date(parseInt(y), parseInt(m), 0).getDate()
+    const endDate = `${reportMonth}-${String(lastDay).padStart(2, "0")}`
 
     // Fetch all transactions for the month
     const { data: transactions, error } = await supabase
@@ -120,7 +122,9 @@ export default function Report() {
 
   async function exportCSV() {
     const startDate = `${reportMonth}-01`
-    const endDate = `${reportMonth}-31`
+    const [y, m] = reportMonth.split("-")
+    const lastDay = new Date(parseInt(y), parseInt(m), 0).getDate()
+    const endDate = `${reportMonth}-${String(lastDay).padStart(2, "0")}`
 
     const { data: transactions } = await supabase
       .from('transactions')

@@ -28,12 +28,14 @@ const USER_INFO = {
 export default function Transactions() {
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
-  const [filter, setFilter] = useState('all') // all, income, expense
-  const [personFilter, setPersonFilter] = useState('all') // all, suami, istri
+  const [filter, setFilter] = useState('all')
+  const [personFilter, setPersonFilter] = useState('all')
   const [searchTerm, setSearchTerm] = useState('')
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date()
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+    const year = now.getFullYear()
+    const month = String(now.getMonth() + 1).padStart(2, '0')
+    return `${year}-${month}`
   })
   const [summary, setSummary] = useState({
     totalIncome: 0,
@@ -72,7 +74,10 @@ export default function Transactions() {
 
     if (currentMonth) {
       const startDate = `${currentMonth}-01`
-      const endDate = `${currentMonth}-31`
+      const [y, m] = currentMonth.split("-")
+    const lastDay = new Date(parseInt(y), parseInt(m), 0).getDate()
+    const endDate = `${currentMonth}-${String(lastDay).padStart(2, "0")}`
+      console.log('Fetching:', startDate, 'sampai', endDate)
       query = query.gte('date', startDate).lte('date', endDate)
     }
 
@@ -85,6 +90,7 @@ export default function Transactions() {
     }
 
     const allData = data || []
+    console.log('Data ditemukan:', allData.length, 'transaksi')
     setTransactions(allData)
     calculateSummary(allData)
     calculatePersonSummary(allData)
@@ -196,12 +202,13 @@ export default function Transactions() {
   const generateMonthOptions = () => {
     const options = []
     const now = new Date()
-    for (let i = 5; i >= 0; i--) {
+    for (let i = -6; i <= 2; i++) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
       const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
       const label = d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
       options.push({ value, label })
     }
+    options.sort((a, b) => b.value.localeCompare(a.value))
     return options
   }
 
@@ -212,12 +219,12 @@ export default function Transactions() {
           💰 Riwayat Transaksi
         </h1>
 
-        {/* Month Selector */}
-        <div className="mb-4">
+        {/* Month Selector - Tampilkan Bulan Terpilih */}
+        <div className="mb-4 flex items-center gap-3 flex-wrap">
           <select
             value={currentMonth}
             onChange={(e) => setCurrentMonth(e.target.value)}
-            className="px-4 py-2 border-2 border-gray-300 bg-white rounded-lg"
+            className="px-4 py-2 border-2 border-gray-300 bg-white rounded-lg font-semibold"
             style={{ backgroundColor: '#ffffff', color: '#000000' }}
           >
             {generateMonthOptions().map((opt) => (
@@ -226,11 +233,17 @@ export default function Transactions() {
               </option>
             ))}
           </select>
+          <span className="text-sm text-gray-500">
+            Menampilkan: {(() => {
+              const [y, m] = currentMonth.split('-')
+              const d = new Date(parseInt(y), parseInt(m) - 1, 1)
+              return d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+            })()}
+          </span>
         </div>
 
         {/* Summary Suami & Istri */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-4">
-          {/* Suami Summary */}
           <div className="bg-blue-50 border-2 border-blue-200 rounded-xl p-4">
             <div className="flex items-center gap-2 mb-3">
               <span className="text-2xl">👨</span>
@@ -249,7 +262,6 @@ export default function Transactions() {
             </div>
           </div>
 
-          {/* Istri Summary */}
           <div className="bg-pink-50 border-2 border-pink-200 rounded-xl p-4">
             <div className="flex items-center gap-2 mb-3">
               <span className="text-2xl">👩</span>
@@ -271,8 +283,7 @@ export default function Transactions() {
 
         {/* Filters */}
         <div className="bg-white rounded-xl shadow p-4 mb-6">
-          {/* Person Filter */}
-          <div className="flex gap-2 mb-3">
+          <div className="flex gap-2 mb-3 flex-wrap">
             <button
               onClick={() => setPersonFilter('all')}
               className={`px-4 py-2 rounded-lg text-sm font-semibold ${
@@ -305,7 +316,6 @@ export default function Transactions() {
             </button>
           </div>
 
-          {/* Type Filter & Search */}
           <div className="flex flex-wrap gap-2">
             <div className="flex gap-1 sm:gap-2">
               <button
@@ -358,7 +368,7 @@ export default function Transactions() {
           <EmptyState 
             icon="💰"
             title="Belum ada transaksi"
-            description="Catat transaksi pertama Anda sekarang"
+            description={`Tidak ada transaksi untuk bulan ${currentMonth}`}
             actionText="+ Tambah Transaksi"
             actionLink="/add"
           />

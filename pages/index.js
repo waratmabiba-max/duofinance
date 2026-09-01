@@ -12,6 +12,8 @@ export default function Dashboard() {
     totalIncome: 0,
     totalExpense: 0,
     balance: 0,
+    previousBalance: 0,
+    runningBalance: 0,
     recentTransactions: [],
   })
   const [budgetInfo, setBudgetInfo] = useState({
@@ -20,7 +22,10 @@ export default function Dashboard() {
     percentage: 0,
   })
   const [loading, setLoading] = useState(true)
-  const currentMonth = new Date().toISOString().slice(0, 7)
+  const currentMonth = (() => {
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  })()
 
   useEffect(() => {
     fetchDashboardData()
@@ -28,11 +33,13 @@ export default function Dashboard() {
   }, [])
 
   async function fetchDashboardData() {
+    const [y, m] = currentMonth.split('-')
+    const lastDay = new Date(parseInt(y), parseInt(m), 0).getDate()
     const startDate = `${currentMonth}-01`
-    const endDate = `${currentMonth}-31`
+    const endDate = `${currentMonth}-${String(lastDay).padStart(2, '0')}`
 
     try {
-      // FIX: Fetch SEMUA transaksi untuk hitung total
+      // Fetch SEMUA transaksi bulan ini
       const { data: allTransactions, error: allError } = await supabase
         .from('transactions')
         .select('*')
@@ -44,7 +51,6 @@ export default function Dashboard() {
         return
       }
 
-      // Hitung total dari SEMUA transaksi
       let totalIncome = 0
       let totalExpense = 0
 
@@ -56,8 +62,30 @@ export default function Dashboard() {
         }
       })
 
-      // FIX: Fetch 10 transaksi terakhir untuk tampilan
-      const { data: recentTransactions, error: recentError } = await supabase
+      // Fetch SEMUA transaksi SEBELUM bulan ini (untuk saldo berjalan)
+      const { data: previousTransactions, error: prevError } = await supabase
+        .from('transactions')
+        .select('*')
+        .lt('date', startDate)
+
+      if (prevError) {
+        console.error('Supabase prev error:', prevError.message)
+      }
+
+      let previousBalance = 0
+      previousTransactions?.forEach((t) => {
+        if (t.type === 'income') {
+          previousBalance += t.amount
+        } else {
+          previousBalance -= t.amount
+        }
+      })
+
+      const balance = totalIncome - totalExpense
+      const runningBalance = previousBalance + balance
+
+      // Fetch 10 transaksi terbaru
+      const { data: recentTransactions } = await supabase
         .from('transactions')
         .select('*')
         .gte('date', startDate)
@@ -66,14 +94,12 @@ export default function Dashboard() {
         .order('created_at', { ascending: false })
         .limit(10)
 
-      if (recentError) {
-        console.error('Supabase error:', recentError.message)
-      }
-
       setMonthData({
         totalIncome,
         totalExpense,
-        balance: totalIncome - totalExpense,
+        balance,
+        previousBalance,
+        runningBalance,
         recentTransactions: recentTransactions || [],
       })
     } catch (err) {
@@ -82,8 +108,10 @@ export default function Dashboard() {
   }
 
   async function fetchBudgetInfo() {
+    const [y, m] = currentMonth.split('-')
+    const lastDay = new Date(parseInt(y), parseInt(m), 0).getDate()
     const startDate = `${currentMonth}-01`
-    const endDate = `${currentMonth}-31`
+    const endDate = `${currentMonth}-${String(lastDay).padStart(2, '0')}`
 
     try {
       const { data: budgets } = await supabase
@@ -114,7 +142,6 @@ export default function Dashboard() {
     }
   }
 
-  // Format Rupiah lengkap tanpa pembulatan
   const formatRupiah = (angka) => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
@@ -144,26 +171,48 @@ export default function Dashboard() {
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 fade-in">
           <div className="bg-gradient-to-br from-emerald-400 to-emerald-600 text-white rounded-xl p-6 shadow-lg">
-            <p className="text-sm opacity-90">💰 Total Pemasukan</p>
+            <p className="text-sm opacity-90">💰 Pemasukan Bulan Ini</p>
             <p className="text-xl sm:text-2xl md:text-3xl font-bold mt-2 whitespace-nowrap">
               {formatRupiah(monthData.totalIncome)}
             </p>
           </div>
           <div className="bg-gradient-to-br from-red-400 to-red-600 text-white rounded-xl p-6 shadow-lg">
-            <p className="text-sm opacity-90">💸 Total Pengeluaran</p>
+            <p className="text-sm opacity-90">💸 Pengeluaran Bulan Ini</p>
             <p className="text-xl sm:text-2xl md:text-3xl font-bold mt-2 whitespace-nowrap">
               {formatRupiah(monthData.totalExpense)}
             </p>
           </div>
           <div className={`bg-gradient-to-br rounded-xl p-6 shadow-lg text-white ${
-            monthData.balance >= 0 
+            monthData.runningBalance >= 0 
               ? 'from-blue-400 to-blue-600' 
               : 'from-orange-400 to-orange-600'
           }`}>
-            <p className="text-sm opacity-90">💵 Sisa Saldo</p>
+            <p className="text-sm opacity-90">💵 Total Saldo</p>
             <p className="text-xl sm:text-2xl md:text-3xl font-bold mt-2 whitespace-nowrap">
-              {formatRupiah(monthData.balance)}
+              {formatRupiah(monthData.runningBalance)}
             </p>
+          </div>
+        </div>
+
+        {/* Detail Saldo */}
+        <div className="bg-white rounded-xl shadow-md p-4 mb-6">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div>
+              <p className="text-xs text-gray-500">Saldo Bulan Lalu</p>
+              <p className="font-bold text-gray-700">{formatRupiah(monthData.previousBalance)}</p>
+            </div>
+            <div className="border-x border-gray-200">
+              <p className="text-xs text-gray-500">Selisih Bulan Ini</p>
+              <p className={`font-bold ${monthData.balance >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                {monthData.balance >= 0 ? '+' : ''}{formatRupiah(monthData.balance)}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-gray-500">Total Saldo</p>
+              <p className={`font-bold ${monthData.runningBalance >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
+                {formatRupiah(monthData.runningBalance)}
+              </p>
+            </div>
           </div>
         </div>
 
@@ -171,39 +220,19 @@ export default function Dashboard() {
         {budgetInfo.totalBudget > 0 && (
           <div className="bg-white rounded-xl shadow-md p-6 mb-6 slide-up">
             <div className="flex justify-between items-center mb-3">
-              <h2 className="text-lg font-bold text-gray-800">
-                📊 Budget Overview
-              </h2>
-              <Link
-                href="/budget"
-                className="text-emerald-600 hover:text-emerald-700 text-sm"
-              >
-                Detail →
-              </Link>
+              <h2 className="text-lg font-bold text-gray-800">📊 Budget Overview</h2>
+              <Link href="/budget" className="text-emerald-600 hover:text-emerald-700 text-sm">Detail →</Link>
             </div>
             <div className="flex justify-between text-sm mb-2">
-              <span className="text-gray-600">
-                Terpakai: {formatRupiah(budgetInfo.totalExpense)}
-              </span>
-              <span className="text-gray-600">
-                Budget: {formatRupiah(budgetInfo.totalBudget)}
-              </span>
+              <span className="text-gray-600">Terpakai: {formatRupiah(budgetInfo.totalExpense)}</span>
+              <span className="text-gray-600">Budget: {formatRupiah(budgetInfo.totalBudget)}</span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-4">
-              <div
-                className={`h-4 rounded-full transition-all ${
-                  budgetInfo.percentage >= 100
-                    ? 'bg-red-500'
-                    : budgetInfo.percentage >= 80
-                    ? 'bg-orange-500'
-                    : 'bg-emerald-500'
-                }`}
-                style={{ width: `${Math.min(budgetInfo.percentage, 100)}%` }}
-              />
+              <div className={`h-4 rounded-full transition-all ${
+                budgetInfo.percentage >= 100 ? 'bg-red-500' : budgetInfo.percentage >= 80 ? 'bg-orange-500' : 'bg-emerald-500'
+              }`} style={{ width: `${Math.min(budgetInfo.percentage, 100)}%` }} />
             </div>
-            <p className="text-sm text-gray-600 mt-2">
-              {budgetInfo.percentage.toFixed(1)}% dari budget terpakai
-            </p>
+            <p className="text-sm text-gray-600 mt-2">{budgetInfo.percentage.toFixed(1)}% dari budget terpakai</p>
           </div>
         )}
 
@@ -230,15 +259,8 @@ export default function Dashboard() {
         {/* Recent Transactions */}
         <div className="bg-white rounded-xl shadow-md p-6 fade-in">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-bold text-gray-800">
-              Transaksi Terbaru
-            </h2>
-            <Link
-              href="/transactions"
-              className="text-emerald-600 hover:text-emerald-700 text-sm"
-            >
-              Lihat Semua →
-            </Link>
+            <h2 className="text-xl font-bold text-gray-800">Transaksi Terbaru</h2>
+            <Link href="/transactions" className="text-emerald-600 hover:text-emerald-700 text-sm">Lihat Semua →</Link>
           </div>
 
           {loading ? (
@@ -246,40 +268,23 @@ export default function Dashboard() {
           ) : monthData.recentTransactions.length === 0 ? (
             <div className="text-center py-8">
               <p className="text-gray-500 mb-2">Belum ada transaksi bulan ini</p>
-              <Link
-                href="/add"
-                className="text-emerald-600 hover:text-emerald-700"
-              >
-                + Catat transaksi pertama
-              </Link>
+              <Link href="/add" className="text-emerald-600 hover:text-emerald-700">+ Catat transaksi pertama</Link>
             </div>
           ) : (
             <div className="space-y-2">
               {monthData.recentTransactions.map((t) => (
-                <div
-                  key={t.id}
-                  className="flex justify-between items-center py-3 border-b last:border-0"
-                >
+                <div key={t.id} className="flex justify-between items-center py-3 border-b last:border-0">
                   <div className="flex items-center gap-3">
-                    <span className="text-2xl">
-                      {t.type === 'income' ? '💰' : '💸'}
-                    </span>
+                    <span className="text-2xl">{t.type === 'income' ? '💰' : '💸'}</span>
                     <div>
                       <p className="font-semibold text-gray-800">{t.category}</p>
                       <p className="text-xs text-gray-500">
-                        {new Date(t.date).toLocaleDateString('id-ID', {
-                          day: 'numeric',
-                          month: 'short',
-                        })}
+                        {new Date(t.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
                         {t.note && ` - ${t.note}`}
                       </p>
                     </div>
                   </div>
-                  <span
-                    className={`font-bold whitespace-nowrap ${
-                      t.type === 'income' ? 'text-emerald-600' : 'text-red-600'
-                    }`}
-                  >
+                  <span className={`font-bold whitespace-nowrap ${t.type === 'income' ? 'text-emerald-600' : 'text-red-600'}`}>
                     {t.type === 'income' ? '+' : '-'} {formatRupiah(t.amount)}
                   </span>
                 </div>
@@ -288,11 +293,7 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* Mobile FAB */}
-        <Link
-          href="/add"
-          className="fixed bottom-20 right-4 md:hidden bg-emerald-500 hover:bg-emerald-600 text-white rounded-full w-16 h-16 flex items-center justify-center text-3xl shadow-xl transition"
-        >
+        <Link href="/add" className="fixed bottom-20 right-4 md:hidden bg-emerald-500 hover:bg-emerald-600 text-white rounded-full w-16 h-16 flex items-center justify-center text-3xl shadow-xl transition">
           +
         </Link>
       </div>

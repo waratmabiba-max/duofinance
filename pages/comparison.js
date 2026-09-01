@@ -45,14 +45,14 @@ export default function Comparison() {
       .from('transactions')
       .select('*')
       .gte('date', `${selectedMonth}-01`)
-      .lte('date', `${selectedMonth}-31`)
+      .lte('date', `${selectedMonth}-${(() => { const [y, m] = selectedMonth.split('-'); return String(new Date(parseInt(y), parseInt(m), 0).getDate()).padStart(2, '0'); })()}`)
 
     // Fetch transaksi bulan lalu
     const { data: previousTransactions } = await supabase
       .from('transactions')
       .select('*')
       .gte('date', `${previousMonth}-01`)
-      .lte('date', `${previousMonth}-31`)
+      .lte('date', `${previousMonth}-${(() => { const [y, m] = previousMonth.split('-'); return String(new Date(parseInt(y), parseInt(m), 0).getDate()).padStart(2, '0'); })()}`)
 
     // Fetch 6 bulan terakhir untuk tren
     const sixMonthsAgo = new Date(parseInt(year), parseInt(month) - 7, 1)
@@ -62,7 +62,7 @@ export default function Comparison() {
       .from('transactions')
       .select('*')
       .gte('date', `${sixMonthsAgoStr}-01`)
-      .lte('date', `${selectedMonth}-31`)
+      .lte('date', `${selectedMonth}-${(() => { const [y, m] = selectedMonth.split('-'); return String(new Date(parseInt(y), parseInt(m), 0).getDate()).padStart(2, '0'); })()}`)
       .order('date', { ascending: true })
 
     // Hitung total pengeluaran
