@@ -24,7 +24,13 @@ const categories = {
     { name: 'Investasi', icon: '📈' },
     { name: 'Freelance', icon: '💻' },
     { name: 'Hadiah', icon: '🎀' },
+    { name: 'Saldo Awal', icon: '🏦' },
     { name: 'Lainnya', icon: '📦' },
+  ],
+  transfer: [
+    { name: 'Transfer Antar Rekening', icon: '🔄' },
+    { name: 'Tarik Tunai', icon: '🏧' },
+    { name: 'Setor Tunai', icon: '💰' },
   ]
 }
 
@@ -87,8 +93,9 @@ export default function AddTransaction() {
       setToast({ message: 'Gagal menyimpan: ' + error.message, type: 'error' })
       setLoading(false)
     } else {
+      const typeLabel = type === 'expense' ? 'Pengeluaran' : type === 'income' ? 'Pemasukan' : 'Transfer'
       setToast({
-        message: `Transaksi ${type === 'expense' ? 'pengeluaran' : 'pemasukan'} sebesar ${formatRupiah(amountNum)} berhasil!`,
+        message: `${typeLabel} sebesar ${formatRupiah(amountNum)} berhasil!`,
         type: 'success'
       })
       
@@ -125,20 +132,20 @@ export default function AddTransaction() {
             <label className="block text-gray-700 font-bold mb-2">
               Tipe Transaksi
             </label>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
               <button
                 type="button"
                 onClick={() => {
                   setType('expense')
                   setCategory('')
                 }}
-                className={`py-3 rounded-lg font-bold border-2 ${
+                className={`py-3 rounded-lg font-bold text-sm sm:text-base border-2 ${
                   type === 'expense'
                     ? 'bg-red-500 border-red-600 text-white'
                     : 'bg-white border-gray-300 text-gray-800'
                 }`}
               >
-                💸 Pengeluaran
+                💸 Keluar
               </button>
               <button
                 type="button"
@@ -146,13 +153,27 @@ export default function AddTransaction() {
                   setType('income')
                   setCategory('')
                 }}
-                className={`py-3 rounded-lg font-bold border-2 ${
+                className={`py-3 rounded-lg font-bold text-sm sm:text-base border-2 ${
                   type === 'income'
                     ? 'bg-emerald-500 border-emerald-600 text-white'
                     : 'bg-white border-gray-300 text-gray-800'
                 }`}
               >
-                💰 Pemasukan
+                💰 Masuk
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setType('transfer')
+                  setCategory('')
+                }}
+                className={`py-3 rounded-lg font-bold text-sm sm:text-base border-2 ${
+                  type === 'transfer'
+                    ? 'bg-blue-500 border-blue-600 text-white'
+                    : 'bg-white border-gray-300 text-gray-800'
+                }`}
+              >
+                🔄 Transfer
               </button>
             </div>
           </div>
@@ -232,7 +253,7 @@ export default function AddTransaction() {
               onChange={(e) => setNote(e.target.value)}
               className="w-full px-3 py-2 border-2 border-gray-400 bg-white text-gray-900 rounded-lg"
               rows="3"
-              placeholder="Contoh: Makan siang di warung padang"
+              placeholder="Contoh: Transfer BCA ke Mandiri"
               style={{ backgroundColor: '#ffffff', color: '#000000' }}
             />
           </div>
@@ -244,25 +265,29 @@ export default function AddTransaction() {
             className={`w-full text-white font-bold py-3 rounded-lg ${
               type === 'expense'
                 ? 'bg-red-500 hover:bg-red-600'
-                : 'bg-emerald-500 hover:bg-emerald-600'
+                : type === 'income'
+                ? 'bg-emerald-500 hover:bg-emerald-600'
+                : 'bg-blue-500 hover:bg-blue-600'
             }`}
           >
             {loading ? 'Menyimpan...' : '💾 Simpan Transaksi'}
           </button>
 
           {/* Quick Fill */}
-          <div className="mt-4 grid grid-cols-4 gap-2">
-            {[10000, 20000, 50000, 100000].map((quickAmount) => (
-              <button
-                key={quickAmount}
-                type="button"
-                onClick={() => setAmount(quickAmount.toString())}
-                className="py-2 px-2 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700"
-              >
-                {quickAmount >= 1000 ? `${quickAmount/1000}rb` : quickAmount}
-              </button>
-            ))}
-          </div>
+          {type !== 'transfer' && (
+            <div className="mt-4 grid grid-cols-4 gap-2">
+              {[10000, 20000, 50000, 100000].map((quickAmount) => (
+                <button
+                  key={quickAmount}
+                  type="button"
+                  onClick={() => setAmount(quickAmount.toString())}
+                  className="py-2 px-2 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700"
+                >
+                  {quickAmount >= 1000 ? `${quickAmount/1000}rb` : quickAmount}
+                </button>
+              ))}
+            </div>
+          )}
         </form>
       </div>
     </Layout>

@@ -28,23 +28,22 @@ const USER_INFO = {
 export default function Transactions() {
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
-  const [filter, setFilter] = useState('all')
-  const [personFilter, setPersonFilter] = useState('all')
+  const [filter, setFilter] = useState('all') // all, income, expense, transfer
+  const [personFilter, setPersonFilter] = useState('all') // all, suami, istri
   const [searchTerm, setSearchTerm] = useState('')
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date()
-    const year = now.getFullYear()
-    const month = String(now.getMonth() + 1).padStart(2, '0')
-    return `${year}-${month}`
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   })
   const [summary, setSummary] = useState({
     totalIncome: 0,
     totalExpense: 0,
+    totalTransfer: 0,
     count: 0,
   })
   const [personSummary, setPersonSummary] = useState({
-    suami: { income: 0, expense: 0, count: 0 },
-    istri: { income: 0, expense: 0, count: 0 },
+    suami: { income: 0, expense: 0, transfer: 0, count: 0 },
+    istri: { income: 0, expense: 0, transfer: 0, count: 0 },
   })
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
@@ -73,11 +72,10 @@ export default function Transactions() {
     }
 
     if (currentMonth) {
+      const [y, m] = currentMonth.split('-')
+      const lastDay = new Date(parseInt(y), parseInt(m), 0).getDate()
       const startDate = `${currentMonth}-01`
-      const [y, m] = currentMonth.split("-")
-    const lastDay = new Date(parseInt(y), parseInt(m), 0).getDate()
-    const endDate = `${currentMonth}-${String(lastDay).padStart(2, "0")}`
-      console.log('Fetching:', startDate, 'sampai', endDate)
+      const endDate = `${currentMonth}-${String(lastDay).padStart(2, '0')}`
       query = query.gte('date', startDate).lte('date', endDate)
     }
 
@@ -90,7 +88,6 @@ export default function Transactions() {
     }
 
     const allData = data || []
-    console.log('Data ditemukan:', allData.length, 'transaksi')
     setTransactions(allData)
     calculateSummary(allData)
     calculatePersonSummary(allData)
@@ -100,18 +97,22 @@ export default function Transactions() {
   function calculateSummary(data) {
     let totalIncome = 0
     let totalExpense = 0
+    let totalTransfer = 0
     
     data.forEach((t) => {
       if (t.type === 'income') {
         totalIncome += t.amount
-      } else {
+      } else if (t.type === 'expense') {
         totalExpense += t.amount
+      } else if (t.type === 'transfer') {
+        totalTransfer += t.amount
       }
     })
 
     setSummary({
       totalIncome,
       totalExpense,
+      totalTransfer,
       count: data.length,
     })
   }
@@ -124,11 +125,13 @@ export default function Transactions() {
       suami: {
         income: suamiData.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0),
         expense: suamiData.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0),
+        transfer: suamiData.filter(t => t.type === 'transfer').reduce((sum, t) => sum + t.amount, 0),
         count: suamiData.length,
       },
       istri: {
         income: istriData.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0),
         expense: istriData.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0),
+        transfer: istriData.filter(t => t.type === 'transfer').reduce((sum, t) => sum + t.amount, 0),
         count: istriData.length,
       },
     })
@@ -219,8 +222,8 @@ export default function Transactions() {
           💰 Riwayat Transaksi
         </h1>
 
-        {/* Month Selector - Tampilkan Bulan Terpilih */}
-        <div className="mb-4 flex items-center gap-3 flex-wrap">
+        {/* Month Selector */}
+        <div className="mb-4">
           <select
             value={currentMonth}
             onChange={(e) => setCurrentMonth(e.target.value)}
@@ -233,24 +236,18 @@ export default function Transactions() {
               </option>
             ))}
           </select>
-          <span className="text-sm text-gray-500">
-            Menampilkan: {(() => {
-              const [y, m] = currentMonth.split('-')
-              const d = new Date(parseInt(y), parseInt(m) - 1, 1)
-              return d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
-            })()}
-          </span>
         </div>
 
         {/* Summary Suami & Istri */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-4">
-          <div className="bg-blue-50 border-2 border-blue-200 rounded-xl p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="text-2xl">👨</span>
-              <h3 className="font-bold text-blue-700">Suami</h3>
-              <span className="text-xs text-blue-500">({personSummary.suami.count} transaksi)</span>
+          {/* Suami Summary */}
+          <div className="bg-blue-50 border-2 border-blue-200 rounded-xl p-3 sm:p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-xl sm:text-2xl">👨</span>
+              <h3 className="font-bold text-blue-700 text-sm sm:text-base">Suami</h3>
+              <span className="text-xs text-blue-500">({personSummary.suami.count})</span>
             </div>
-            <div className="space-y-1 text-sm">
+            <div className="space-y-1 text-xs sm:text-sm">
               <div className="flex justify-between">
                 <span className="text-gray-600">Masuk:</span>
                 <span className="font-semibold text-emerald-600">{formatRupiah(personSummary.suami.income)}</span>
@@ -259,16 +256,23 @@ export default function Transactions() {
                 <span className="text-gray-600">Keluar:</span>
                 <span className="font-semibold text-red-600">{formatRupiah(personSummary.suami.expense)}</span>
               </div>
+              {personSummary.suami.transfer > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Transfer:</span>
+                  <span className="font-semibold text-blue-600">{formatRupiah(personSummary.suami.transfer)}</span>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="bg-pink-50 border-2 border-pink-200 rounded-xl p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="text-2xl">👩</span>
-              <h3 className="font-bold text-pink-700">Istri</h3>
-              <span className="text-xs text-pink-500">({personSummary.istri.count} transaksi)</span>
+          {/* Istri Summary */}
+          <div className="bg-pink-50 border-2 border-pink-200 rounded-xl p-3 sm:p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-xl sm:text-2xl">👩</span>
+              <h3 className="font-bold text-pink-700 text-sm sm:text-base">Istri</h3>
+              <span className="text-xs text-pink-500">({personSummary.istri.count})</span>
             </div>
-            <div className="space-y-1 text-sm">
+            <div className="space-y-1 text-xs sm:text-sm">
               <div className="flex justify-between">
                 <span className="text-gray-600">Masuk:</span>
                 <span className="font-semibold text-emerald-600">{formatRupiah(personSummary.istri.income)}</span>
@@ -277,16 +281,23 @@ export default function Transactions() {
                 <span className="text-gray-600">Keluar:</span>
                 <span className="font-semibold text-red-600">{formatRupiah(personSummary.istri.expense)}</span>
               </div>
+              {personSummary.istri.transfer > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Transfer:</span>
+                  <span className="font-semibold text-blue-600">{formatRupiah(personSummary.istri.transfer)}</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
 
         {/* Filters */}
         <div className="bg-white rounded-xl shadow p-4 mb-6">
+          {/* Person Filter */}
           <div className="flex gap-2 mb-3 flex-wrap">
             <button
               onClick={() => setPersonFilter('all')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold ${
+              className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold ${
                 personFilter === 'all' 
                   ? 'bg-gray-800 text-white' 
                   : 'bg-gray-200 text-gray-600'
@@ -296,7 +307,7 @@ export default function Transactions() {
             </button>
             <button
               onClick={() => setPersonFilter('suami')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold ${
+              className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold ${
                 personFilter === 'suami' 
                   ? 'bg-blue-500 text-white' 
                   : 'bg-blue-100 text-blue-600'
@@ -306,7 +317,7 @@ export default function Transactions() {
             </button>
             <button
               onClick={() => setPersonFilter('istri')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold ${
+              className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold ${
                 personFilter === 'istri' 
                   ? 'bg-pink-500 text-white' 
                   : 'bg-pink-100 text-pink-600'
@@ -316,6 +327,7 @@ export default function Transactions() {
             </button>
           </div>
 
+          {/* Type Filter & Search */}
           <div className="flex flex-wrap gap-2">
             <div className="flex gap-1 sm:gap-2">
               <button
@@ -347,6 +359,16 @@ export default function Transactions() {
                 }`}
               >
                 💸 Keluar
+              </button>
+              <button
+                onClick={() => setFilter('transfer')}
+                className={`px-3 sm:px-4 py-2 rounded-lg text-sm ${
+                  filter === 'transfer' 
+                    ? 'bg-blue-500 text-white' 
+                    : 'bg-gray-200 text-gray-600'
+                }`}
+              >
+                🔄 Transfer
               </button>
             </div>
 
@@ -392,10 +414,10 @@ export default function Transactions() {
                         <div className="flex items-start gap-2 sm:gap-3">
                           <div
                             className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-lg sm:text-xl flex-shrink-0 ${
-                              t.type === 'income' ? 'bg-emerald-100' : 'bg-red-100'
+                              t.type === 'income' ? 'bg-emerald-100' : t.type === 'expense' ? 'bg-red-100' : 'bg-blue-100'
                             }`}
                           >
-                            {t.type === 'income' ? '💰' : '💸'}
+                            {t.type === 'income' ? '💰' : t.type === 'expense' ? '💸' : '🔄'}
                           </div>
                           
                           <div className="flex-1 min-w-0">
@@ -417,10 +439,12 @@ export default function Transactions() {
                               className={`font-bold text-sm sm:text-base whitespace-nowrap ${
                                 t.type === 'income' 
                                   ? 'text-emerald-600' 
-                                  : 'text-red-600'
+                                  : t.type === 'expense' 
+                                    ? 'text-red-600' 
+                                    : 'text-blue-600'
                               }`}
                             >
-                              {t.type === 'income' ? '+' : '-'} {formatRupiah(t.amount)}
+                              {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : '↔'} {formatRupiah(t.amount)}
                             </span>
                             <button
                               onClick={() => confirmDelete(t)}

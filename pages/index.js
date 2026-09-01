@@ -11,6 +11,7 @@ export default function Dashboard() {
   const [monthData, setMonthData] = useState({
     totalIncome: 0,
     totalExpense: 0,
+    totalTransfer: 0,
     balance: 0,
     previousBalance: 0,
     runningBalance: 0,
@@ -53,12 +54,15 @@ export default function Dashboard() {
 
       let totalIncome = 0
       let totalExpense = 0
+      let totalTransfer = 0
 
       allTransactions?.forEach((t) => {
         if (t.type === 'income') {
           totalIncome += t.amount
-        } else {
+        } else if (t.type === 'expense') {
           totalExpense += t.amount
+        } else if (t.type === 'transfer') {
+          totalTransfer += t.amount
         }
       })
 
@@ -76,9 +80,10 @@ export default function Dashboard() {
       previousTransactions?.forEach((t) => {
         if (t.type === 'income') {
           previousBalance += t.amount
-        } else {
+        } else if (t.type === 'expense') {
           previousBalance -= t.amount
         }
+        // Transfer TIDAK mempengaruhi saldo
       })
 
       const balance = totalIncome - totalExpense
@@ -97,6 +102,7 @@ export default function Dashboard() {
       setMonthData({
         totalIncome,
         totalExpense,
+        totalTransfer,
         balance,
         previousBalance,
         runningBalance,
@@ -199,21 +205,31 @@ export default function Dashboard() {
           <div className="grid grid-cols-3 gap-2 text-center">
             <div>
               <p className="text-xs text-gray-500">Saldo Bulan Lalu</p>
-              <p className="font-bold text-gray-700">{formatRupiah(monthData.previousBalance)}</p>
+              <p className="font-bold text-gray-700 text-sm sm:text-base">
+                {formatRupiah(monthData.previousBalance)}
+              </p>
             </div>
             <div className="border-x border-gray-200">
               <p className="text-xs text-gray-500">Selisih Bulan Ini</p>
-              <p className={`font-bold ${monthData.balance >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+              <p className={`font-bold text-sm sm:text-base ${monthData.balance >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
                 {monthData.balance >= 0 ? '+' : ''}{formatRupiah(monthData.balance)}
               </p>
             </div>
             <div>
               <p className="text-xs text-gray-500">Total Saldo</p>
-              <p className={`font-bold ${monthData.runningBalance >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
+              <p className={`font-bold text-sm sm:text-base ${monthData.runningBalance >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
                 {formatRupiah(monthData.runningBalance)}
               </p>
             </div>
           </div>
+          {monthData.totalTransfer > 0 && (
+            <div className="mt-3 pt-3 border-t border-gray-100 text-center">
+              <p className="text-xs text-gray-500">
+                🔄 Total Transfer: <span className="font-semibold">{formatRupiah(monthData.totalTransfer)}</span>
+                <span className="text-gray-400"> (tidak mempengaruhi saldo)</span>
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Budget Overview */}
@@ -275,7 +291,9 @@ export default function Dashboard() {
               {monthData.recentTransactions.map((t) => (
                 <div key={t.id} className="flex justify-between items-center py-3 border-b last:border-0">
                   <div className="flex items-center gap-3">
-                    <span className="text-2xl">{t.type === 'income' ? '💰' : '💸'}</span>
+                    <span className="text-2xl">
+                      {t.type === 'income' ? '💰' : t.type === 'expense' ? '💸' : '🔄'}
+                    </span>
                     <div>
                       <p className="font-semibold text-gray-800">{t.category}</p>
                       <p className="text-xs text-gray-500">
@@ -284,8 +302,10 @@ export default function Dashboard() {
                       </p>
                     </div>
                   </div>
-                  <span className={`font-bold whitespace-nowrap ${t.type === 'income' ? 'text-emerald-600' : 'text-red-600'}`}>
-                    {t.type === 'income' ? '+' : '-'} {formatRupiah(t.amount)}
+                  <span className={`font-bold whitespace-nowrap ${
+                    t.type === 'income' ? 'text-emerald-600' : t.type === 'expense' ? 'text-red-600' : 'text-blue-600'
+                  }`}>
+                    {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : '↔'} {formatRupiah(t.amount)}
                   </span>
                 </div>
               ))}
